@@ -105,6 +105,10 @@ button:disabled {
                 <span>❓</span>
                 <span>이용안내</span>
             </button>
+            <button type="button" id="historyBtn" class="hidden header-action-btn inline-flex items-center gap-1.5 text-xs bg-white hover:bg-indigo-50/70 text-slate-800 hover:text-indigo-800 border border-slate-300/80 hover:border-indigo-400 px-3.5 py-2 rounded-xl font-extrabold transition-all cursor-pointer">
+                <span>📜</span>
+                <span>지난 내역</span>
+            </button>
             <button type="button" id="settingsBtn" class="hidden header-action-btn inline-flex items-center gap-1.5 text-xs bg-white hover:bg-slate-50 text-slate-800 border border-slate-300/80 hover:border-slate-400 px-3.5 py-2 rounded-xl font-extrabold transition-all cursor-pointer">
                 <span>⚙️</span>
                 <span>보드 설정</span>
@@ -335,7 +339,11 @@ button:disabled {
             <h3 class="text-base font-black text-slate-900">🔄 월간 내역 · 예산 초기화</h3>
             <span id="resetTargetMonthBadge" class="text-[11px] font-extrabold bg-teal-50 text-teal-700 px-2.5 py-0.5 rounded-full">12월 기준</span>
         </div>
-        <p class="text-xs text-slate-500 mb-4">새 달을 맞아 결제된 내역과 사용 금액을 초기화합니다. 삭제된 내역은 복구할 수 없습니다.</p>
+        <p class="text-xs text-slate-500 mb-3">새 달을 맞아 결제된 내역과 사용 금액을 초기화합니다.</p>
+        <div class="mb-4 px-3 py-2 rounded-xl bg-indigo-50/80 border border-indigo-100 text-[11px] font-bold text-indigo-800 flex items-center gap-1.5">
+            <span>📜</span>
+            <span id="resetArchiveNotice">결제완료된 품목·링크·금액은 <strong>지난 내역</strong>에 자동 보관됩니다.</span>
+        </div>
 
         <!-- 현재 현황 요약 -->
         <div class="grid grid-cols-3 gap-2 mb-4">
@@ -381,8 +389,59 @@ button:disabled {
 
         <div class="flex space-x-2">
             <button type="button" id="closeResetMonthBtn" class="flex-1 bg-slate-100 hover:bg-slate-200 text-slate-700 py-3 rounded-2xl font-extrabold text-xs cursor-pointer transition">취소</button>
-            <button type="button" id="confirmResetMonthBtn" class="flex-1 bg-rose-600 hover:bg-rose-700 text-white py-3 rounded-2xl font-extrabold text-xs cursor-pointer shadow-md shadow-rose-600/15 transition">🔄 초기화 실행</button>
+            <button type="button" id="confirmResetMonthBtn" class="flex-1 bg-rose-600 hover:bg-rose-700 text-white py-3 rounded-2xl font-extrabold text-xs cursor-pointer shadow-md shadow-rose-600/15 transition">🔄 보관 후 초기화</button>
         </div>
+    </div>
+</div>
+
+<!-- 지난 내역 조회 모달 (담당자 전용) -->
+<div id="historyModal" class="fixed inset-0 bg-slate-900/50 backdrop-blur-xs z-50 flex items-center justify-center hidden p-4">
+    <div class="bg-white rounded-3xl p-5 sm:p-6 max-w-2xl w-full shadow-2xl max-h-[88vh] flex flex-col">
+        <div class="flex items-center justify-between mb-1">
+            <div class="flex items-center gap-2">
+                <span class="w-8 h-8 rounded-xl bg-indigo-50 text-indigo-700 flex items-center justify-center text-sm font-black">📜</span>
+                <div>
+                    <h3 class="text-base font-black text-slate-900 tracking-tight">월별 구매 · 정산 지난 내역</h3>
+                    <p class="text-[11px] font-medium text-slate-400">담당자 전용 보관함 (월간 초기화 시 결제완료 항목 자동 저장)</p>
+                </div>
+            </div>
+            <button type="button" id="closeHistoryXBtn" class="w-8 h-8 rounded-full bg-slate-100 hover:bg-slate-200 text-slate-500 font-black text-xs flex items-center justify-center transition cursor-pointer">✕</button>
+        </div>
+
+        <!-- 월 선택 바 -->
+        <div id="historyToolbar" class="mt-3 mb-3 flex flex-wrap items-center justify-between gap-2">
+            <select id="historyMonthSelect" class="flex-1 min-w-[180px] text-xs bg-slate-100 hover:bg-slate-200/70 rounded-xl px-3.5 py-2.5 font-extrabold text-slate-800 focus:outline-none cursor-pointer"></select>
+            <button type="button" id="deleteArchiveBtn" class="text-[11px] bg-rose-50 hover:bg-rose-100 text-rose-600 border border-rose-200 px-3 py-2 rounded-xl font-extrabold transition cursor-pointer shrink-0">
+                🗑️ 이 달 기록 삭제
+            </button>
+        </div>
+
+        <!-- 해당 월 정산 요약 카드 -->
+        <div id="historySummaryBox" class="grid grid-cols-2 sm:grid-cols-4 gap-2 mb-3.5">
+            <div class="bg-slate-50 border border-slate-100 rounded-2xl p-2.5">
+                <div class="text-[10px] font-bold text-slate-400">총 예산</div>
+                <div class="text-xs sm:text-sm font-black text-slate-800 mt-0.5 tabular-nums" id="histTotalBudget">0원</div>
+            </div>
+            <div class="bg-emerald-50/70 border border-emerald-100 rounded-2xl p-2.5">
+                <div class="text-[10px] font-bold text-emerald-700">총 사용액</div>
+                <div class="text-xs sm:text-sm font-black text-emerald-800 mt-0.5 tabular-nums" id="histTotalSpent">0원</div>
+            </div>
+            <div class="bg-sky-50/70 border border-sky-100 rounded-2xl p-2.5">
+                <div class="text-[10px] font-bold text-sky-700">잔액</div>
+                <div class="text-xs sm:text-sm font-black text-sky-900 mt-0.5 tabular-nums" id="histBalance">0원</div>
+            </div>
+            <div class="bg-indigo-50/70 border border-indigo-100 rounded-2xl p-2.5">
+                <div class="text-[10px] font-bold text-indigo-700">결제 건수</div>
+                <div class="text-xs sm:text-sm font-black text-indigo-900 mt-0.5 tabular-nums" id="histItemCount">0건</div>
+            </div>
+        </div>
+
+        <!-- 품목 상세 내역 리스트 -->
+        <div id="historyItemList" class="flex-1 overflow-y-auto custom-scroll space-y-2 pr-1 mb-4"></div>
+
+        <button type="button" id="closeHistoryBtn" class="w-full bg-slate-900 hover:bg-slate-800 text-white py-3 rounded-2xl font-extrabold text-xs cursor-pointer transition">
+            닫기
+        </button>
     </div>
 </div>
 
@@ -507,9 +566,17 @@ function formatMonthLabel(ym) {
     return Number(parts[1]) + "월";
 }
 
+// "YYYY-MM" 문자열을 "YYYY년 N월" 표시로 변환
+function formatYearMonthLabel(ym) {
+    if (!ym || ym.indexOf("-") === -1) return ym || "";
+    var parts = ym.split("-");
+    return parts[0] + "년 " + Number(parts[1]) + "월";
+}
+
 var state = {
     orders: [],
     presets: [],
+    archives: [],
     totalBudget: 700000,
     notice: "먹고 싶은 간식이나 필요한 비품을 등록해 주세요.",
     pwdToken: DEFAULT_TOKEN,
@@ -520,15 +587,7 @@ var state = {
 var isAdmin = false;
 var activeOrderId = null;
 var isBudgetExhausted = false;
-
-// 커스텀 토스트 메시지 (alert 대체)
-function showToast(msg) {
-    var el = document.createElement("div");
-    el.className = "fixed bottom-6 left-1/2 -translate-x-1/2 bg-slate-900 text-white text-xs font-extrabold px-5 py-3.5 rounded-full shadow-2xl z-50";
-    el.innerText = msg;
-    document.body.appendChild(el);
-    setTimeout(function() { el.remove(); }, 2200);
-}
+var deleteArchiveConfirmMonth = null;
 
 // 선택한 '분류(Category)' 기준으로 고정된 파스텔 썸네일 아이콘 반환
 function getCategoryVisual(category) {
@@ -569,6 +628,7 @@ function loadLocal() {
             if (p && typeof p === "object") {
                 if (Array.isArray(p.orders)) state.orders = p.orders;
                 if (Array.isArray(p.presets)) state.presets = p.presets;
+                if (Array.isArray(p.archives)) state.archives = p.archives;
                 if (p.totalBudget !== undefined) state.totalBudget = Number(p.totalBudget);
                 if (p.notice) state.notice = p.notice;
                 if (p.pwdToken) state.pwdToken = p.pwdToken;
@@ -620,6 +680,7 @@ function pullFromCloud() {
             var remoteTime = Number(remote.updatedAt) || 0;
             if (remoteTime >= state.updatedAt || state.updatedAt === 0) {
                 state = remote;
+                if (!Array.isArray(state.archives)) state.archives = [];
                 if (!state.pwdToken) state.pwdToken = DEFAULT_TOKEN;
                 if (!state.billingMonth) state.billingMonth = getCurrentYearMonth();
                 try { localStorage.setItem(STORAGE_KEY, JSON.stringify(state)); } catch (e) {}
@@ -794,6 +855,7 @@ function renderAll() {
 
     var adminBtn = document.getElementById("adminBtn");
     var settingsBtn = document.getElementById("settingsBtn");
+    var historyBtn = document.getElementById("historyBtn");
     var budgetCtrl = document.getElementById("adminBudgetControl");
     var guideBox = document.getElementById("orderGuideBox");
 
@@ -801,12 +863,14 @@ function renderAll() {
         adminBtn.innerText = "🔓 담당자 종료";
         adminBtn.className = "header-action-btn inline-flex items-center gap-1.5 text-xs bg-rose-600 hover:bg-rose-700 text-white border border-rose-500 px-4 py-2 rounded-xl font-extrabold transition-all cursor-pointer";
         settingsBtn.classList.remove("hidden");
+        if (historyBtn) historyBtn.classList.remove("hidden");
         budgetCtrl.classList.remove("hidden");
         guideBox.className = "lg:col-span-7 toss-card p-4 sm:p-5 flex flex-col sm:flex-row justify-between items-start sm:items-center gap-3.5";
     } else {
         adminBtn.innerText = "🔒 담당자 로그인";
         adminBtn.className = "header-action-btn inline-flex items-center gap-1.5 text-xs bg-[#1E293B] hover:bg-[#0F172A] text-white border border-slate-700 px-4 py-2 rounded-xl font-extrabold transition-all cursor-pointer";
         settingsBtn.classList.add("hidden");
+        if (historyBtn) historyBtn.classList.add("hidden");
         budgetCtrl.classList.add("hidden");
         guideBox.className = "lg:col-span-12 toss-card p-4 sm:p-5 flex flex-col sm:flex-row justify-between items-start sm:items-center gap-3.5";
     }
@@ -1110,8 +1174,10 @@ function openResetMonthModal() {
     var spent = state.orders.reduce(function(sum, item) { return sum + (Number(item.price) || 0); }, 0);
     var paidCount = state.orders.filter(function(item) { return Number(item.price) > 0; }).length;
     var pendingCount = state.orders.length - paidCount;
+    var archiveMonth = state.billingMonth || getCurrentYearMonth();
 
     document.getElementById("resetTargetMonthBadge").innerText = formatMonthLabel(getCurrentYearMonth()) + " 시작";
+    document.getElementById("resetArchiveNotice").innerHTML = "결제완료된 품목·링크·금액은 <strong>" + formatYearMonthLabel(archiveMonth) + " 지난 내역</strong>에 자동 보관됩니다.";
     document.getElementById("resetSummarySpent").innerText = spent.toLocaleString() + "원";
     document.getElementById("resetSummaryPaid").innerText = paidCount + "건";
     document.getElementById("resetSummaryPending").innerText = pendingCount + "건";
@@ -1138,7 +1204,55 @@ document.getElementById("confirmResetMonthBtn").onclick = function() {
     var selected = document.querySelector('input[name="resetMode"]:checked');
     var mode = selected ? selected.value : "paid_only";
     var currentYM = getCurrentYearMonth();
+    var archiveMonth = state.billingMonth || currentYM;
 
+    // 1. 결제완료된 항목들을 월별 지난 내역(archives)에 자동 보관
+    if (!Array.isArray(state.archives)) state.archives = [];
+    var paidItems = state.orders.filter(function(item) { return Number(item.price) > 0; }).map(function(item) {
+        return {
+            id: item.id,
+            author: item.author || "익명",
+            category: item.category || "과자·스낵",
+            name: item.name || "",
+            link: item.link || "",
+            reqNote: item.reqNote || "",
+            adminMemo: item.adminMemo || "",
+            price: Number(item.price) || 0,
+            date: item.date || formatDateTime(item.id)
+        };
+    });
+
+    if (paidItems.length > 0) {
+        var existingArchive = state.archives.find(function(a) { return a.month === archiveMonth; });
+        var currentTotalBudget = (state.totalBudget !== undefined && state.totalBudget !== null) ? Number(state.totalBudget) : 700000;
+
+        if (existingArchive) {
+            var existingIds = existingArchive.items.map(function(x) { return x.id; });
+            paidItems.forEach(function(pi) {
+                if (existingIds.indexOf(pi.id) === -1) {
+                    existingArchive.items.unshift(pi);
+                }
+            });
+            existingArchive.totalBudget = currentTotalBudget;
+            existingArchive.spent = existingArchive.items.reduce(function(s, x) { return s + (Number(x.price) || 0); }, 0);
+            existingArchive.savedAt = Date.now();
+        } else {
+            var spentSum = paidItems.reduce(function(s, x) { return s + (Number(x.price) || 0); }, 0);
+            state.archives.unshift({
+                month: archiveMonth,
+                totalBudget: currentTotalBudget,
+                spent: spentSum,
+                savedAt: Date.now(),
+                items: paidItems
+            });
+        }
+
+        // 최신 월순 정렬 및 최근 24개월 보관
+        state.archives.sort(function(a, b) { return (b.month || "").localeCompare(a.month || ""); });
+        if (state.archives.length > 24) state.archives = state.archives.slice(0, 24);
+    }
+
+    // 2. 현재 보드 내역 정리
     if (mode === "all") {
         state.orders = [];
     } else {
@@ -1153,10 +1267,187 @@ document.getElementById("confirmResetMonthBtn").onclick = function() {
     renderAll();
     saveToCloud();
 
+    var archiveText = paidItems.length > 0 ? (" (" + formatYearMonthLabel(archiveMonth) + " 내역 " + paidItems.length + "건 보관됨)") : "";
     var msg = mode === "all"
-        ? "🔄 " + formatMonthLabel(currentYM) + " 전체 내역 및 예산 초기화 완료!"
-        : "🔄 " + formatMonthLabel(currentYM) + " 결제완료 건 정리 및 예산 초기화 완료!";
+        ? "🔄 " + formatMonthLabel(currentYM) + " 전체 초기화 완료!" + archiveText
+        : "🔄 " + formatMonthLabel(currentYM) + " 결제완료 건 정리 완료!" + archiveText;
     showToast(msg);
+};
+
+// 담당자 전용: 지난 내역 모달 렌더링 및 제어
+function renderHistoryModal(selectedMonth) {
+    if (!Array.isArray(state.archives)) state.archives = [];
+    var selectEl = document.getElementById("historyMonthSelect");
+    var toolbarEl = document.getElementById("historyToolbar");
+    var summaryBox = document.getElementById("historySummaryBox");
+    var listEl = document.getElementById("historyItemList");
+    var delBtn = document.getElementById("deleteArchiveBtn");
+
+    deleteArchiveConfirmMonth = null;
+    if (delBtn) {
+        delBtn.innerText = "🗑️ 이 달 기록 삭제";
+        delBtn.className = "text-[11px] bg-rose-50 hover:bg-rose-100 text-rose-600 border border-rose-200 px-3 py-2 rounded-xl font-extrabold transition cursor-pointer shrink-0";
+    }
+
+    if (state.archives.length === 0) {
+        toolbarEl.classList.add("hidden");
+        summaryBox.classList.add("hidden");
+        listEl.innerHTML = '<div class="py-10 px-4 text-center bg-slate-50 border border-slate-100 rounded-2xl space-y-1.5">'
+            + '<div class="text-2xl">📂</div>'
+            + '<div class="text-xs font-black text-slate-700">아직 보관된 지난 내역이 없습니다</div>'
+            + '<p class="text-[11px] font-medium text-slate-400 leading-relaxed">월간 초기화를 실행하면 결제완료된 품목·구매 링크·결제 금액이<br>이곳에 월별로 자동 기록됩니다.</p>'
+            + '</div>';
+        return;
+    }
+
+    toolbarEl.classList.remove("hidden");
+    summaryBox.classList.remove("hidden");
+
+    // 월 선택 드롭다운 채우기
+    selectEl.innerHTML = "";
+    state.archives.forEach(function(arc) {
+        var opt = document.createElement("option");
+        opt.value = arc.month;
+        opt.textContent = formatYearMonthLabel(arc.month) + " (" + (arc.items ? arc.items.length : 0) + "건 · " + (Number(arc.spent) || 0).toLocaleString() + "원)";
+        selectEl.appendChild(opt);
+    });
+
+    var activeMonth = selectedMonth && state.archives.some(function(a) { return a.month === selectedMonth; })
+        ? selectedMonth
+        : state.archives[0].month;
+    selectEl.value = activeMonth;
+
+    var record = state.archives.find(function(a) { return a.month === activeMonth; });
+    if (!record) return;
+
+    var items = Array.isArray(record.items) ? record.items : [];
+    var totalBudget = Number(record.totalBudget) || 0;
+    var spent = Number(record.spent) || items.reduce(function(s, x) { return s + (Number(x.price) || 0); }, 0);
+    var balance = totalBudget - spent;
+
+    document.getElementById("histTotalBudget").innerText = totalBudget.toLocaleString() + "원";
+    document.getElementById("histTotalSpent").innerText = spent.toLocaleString() + "원";
+    document.getElementById("histBalance").innerText = balance.toLocaleString() + "원";
+    document.getElementById("histItemCount").innerText = items.length + "건";
+
+    listEl.innerHTML = "";
+    if (items.length === 0) {
+        listEl.innerHTML = '<div class="py-8 text-center text-xs font-bold text-slate-400">해당 월에 기록된 결제 품목이 없습니다.</div>';
+        return;
+    }
+
+    items.forEach(function(item) {
+        var visual = getCategoryVisual(item.category);
+        var row = document.createElement("div");
+        row.className = "p-3.5 rounded-2xl bg-slate-50/90 border border-slate-200/70 flex flex-col sm:flex-row sm:items-center justify-between gap-2.5";
+
+        var leftInfo = document.createElement("div");
+        leftInfo.className = "flex items-start gap-2.5 min-w-0 flex-1";
+
+        var iconBox = document.createElement("div");
+        iconBox.className = "w-9 h-9 rounded-xl flex items-center justify-center shrink-0 text-base " + visual.bg;
+        iconBox.innerText = visual.emoji;
+
+        var textBox = document.createElement("div");
+        textBox.className = "min-w-0 flex-1";
+
+        var linkHtml = (item.link && item.link.indexOf("http") === 0)
+            ? '<a href="' + item.link + '" target="_blank" rel="noopener noreferrer" class="text-[10px] font-extrabold text-teal-700 bg-teal-50 hover:bg-teal-100 px-2 py-0.5 rounded transition shrink-0">구매링크 ↗</a>'
+            : '';
+
+        var memoHtml = "";
+        if (item.reqNote) {
+            memoHtml += '<div class="text-[10px] font-semibold text-amber-800 mt-1 break-all">📝 ' + item.reqNote + '</div>';
+        }
+        if (item.adminMemo) {
+            memoHtml += '<div class="text-[10px] font-bold text-teal-800 mt-0.5 break-all">📢 ' + item.adminMemo + '</div>';
+        }
+
+        textBox.innerHTML = '<div class="flex flex-wrap items-center gap-1.5 mb-0.5">'
+            + '<span class="text-[10px] font-extrabold text-slate-600 bg-white border border-slate-200 px-1.5 py-0.5 rounded">' + item.category + '</span>'
+            + '<span class="text-[10px] font-bold text-slate-400">' + item.author + ' · ' + (item.date || "") + '</span>'
+            + linkHtml
+            + '</div>'
+            + '<div class="text-xs sm:text-sm font-black text-slate-900 break-words">' + item.name + '</div>'
+            + memoHtml;
+
+        leftInfo.appendChild(iconBox);
+        leftInfo.appendChild(textBox);
+
+        var rightBox = document.createElement("div");
+        rightBox.className = "flex sm:flex-col items-center sm:items-end justify-between gap-1.5 shrink-0 pt-2 sm:pt-0 border-t sm:border-t-0 border-slate-200/70";
+
+        var priceSpan = document.createElement("div");
+        priceSpan.className = "text-xs sm:text-sm font-black text-slate-900 tabular-nums";
+        priceSpan.innerText = (Number(item.price) || 0).toLocaleString() + "원";
+
+        var reorderBtn = document.createElement("button");
+        reorderBtn.type = "button";
+        reorderBtn.className = "text-[10px] font-extrabold px-2.5 py-1 rounded-lg bg-white hover:bg-teal-50 text-teal-700 border border-teal-200 transition cursor-pointer";
+        reorderBtn.innerText = "🔁 이번 달 재신청";
+        reorderBtn.onclick = function() {
+            var nowTs = Date.now();
+            state.orders.unshift({
+                id: nowTs,
+                author: item.author || "담당자",
+                category: item.category || "과자·스낵",
+                name: item.name,
+                link: item.link || "",
+                reqNote: item.reqNote || "",
+                likes: 1,
+                price: 0,
+                adminMemo: "",
+                date: formatDateTime(nowTs)
+            });
+            renderAll();
+            saveToCloud();
+            showToast("🔁 '" + item.name + "' 이번 달 목록에 추가되었습니다!");
+        };
+
+        rightBox.appendChild(priceSpan);
+        rightBox.appendChild(reorderBtn);
+
+        row.appendChild(leftInfo);
+        row.appendChild(rightBox);
+        listEl.appendChild(row);
+    });
+}
+
+var historyModalEl = document.getElementById("historyModal");
+document.getElementById("historyBtn").onclick = function() {
+    if (!isAdmin) return;
+    renderHistoryModal();
+    historyModalEl.classList.remove("hidden");
+};
+document.getElementById("closeHistoryBtn").onclick = function() {
+    historyModalEl.classList.add("hidden");
+};
+document.getElementById("closeHistoryXBtn").onclick = function() {
+    historyModalEl.classList.add("hidden");
+};
+historyModalEl.onclick = function(e) {
+    if (e.target === historyModalEl) historyModalEl.classList.add("hidden");
+};
+document.getElementById("historyMonthSelect").onchange = function(e) {
+    renderHistoryModal(e.target.value);
+};
+document.getElementById("deleteArchiveBtn").onclick = function() {
+    var targetMonth = document.getElementById("historyMonthSelect").value;
+    if (!targetMonth) return;
+
+    // 실수 방지를 위한 2단계 클릭 확인
+    if (deleteArchiveConfirmMonth !== targetMonth) {
+        deleteArchiveConfirmMonth = targetMonth;
+        this.innerText = "⚠️ 한 번 더 누르면 삭제됨";
+        this.className = "text-[11px] bg-rose-600 hover:bg-rose-700 text-white border border-rose-600 px-3 py-2 rounded-xl font-extrabold transition cursor-pointer shrink-0";
+        return;
+    }
+
+    state.archives = state.archives.filter(function(a) { return a.month !== targetMonth; });
+    deleteArchiveConfirmMonth = null;
+    renderHistoryModal();
+    saveToCloud();
+    showToast("🗑️ " + formatYearMonthLabel(targetMonth) + " 보관 기록이 삭제되었습니다.");
 };
 
 // 금액 입력 모달
