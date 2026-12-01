@@ -119,18 +119,33 @@ button:disabled {
 <!-- 메인 콘텐츠 -->
 <main class="max-w-5xl w-full mx-auto px-4 sm:px-6 py-3 flex-1 space-y-4">
 
+    <!-- 담당자 전용: 새 달 시작 시 월간 초기화 안내 배너 -->
+    <div id="newMonthBanner" class="hidden toss-card p-3.5 sm:p-4 bg-gradient-to-r from-indigo-50 via-sky-50 to-teal-50 border border-indigo-200/80 flex flex-col sm:flex-row justify-between items-start sm:items-center gap-3">
+        <div class="flex items-center gap-2.5">
+            <span class="w-8 h-8 rounded-xl bg-white text-indigo-600 flex items-center justify-center text-base shadow-2xs shrink-0">📅</span>
+            <div>
+                <div class="text-xs font-black text-indigo-950" id="newMonthBannerTitle">새 달이 시작되었습니다!</div>
+                <p class="text-[11px] font-semibold text-indigo-800/80" id="newMonthBannerDesc">지난달 주문 내역과 사용 예산을 정리하고 새 달 보드를 시작할 수 있습니다.</p>
+            </div>
+        </div>
+        <button type="button" id="bannerResetBtn" class="shrink-0 text-xs bg-indigo-600 hover:bg-indigo-700 text-white px-3.5 py-2 rounded-xl font-extrabold transition cursor-pointer shadow-xs">
+            🔄 월간 초기화 열기
+        </button>
+    </div>
+
     <!-- 상단 섹션: [담당자 전용 예산 현황] + [보드 공지 및 예산 사용률 요약 카드] -->
     <section class="grid grid-cols-1 lg:grid-cols-12 gap-4 items-stretch">
 
         <!-- 1. 이번 달 탕비실 예산 현황 (담당자 로그인 시에만 표시) -->
         <div id="budgetCardBox" class="hidden lg:col-span-5 toss-card p-4 sm:p-5 flex flex-col justify-between transition-colors duration-300">
-            <div class="flex justify-between items-center">
+            <div class="flex flex-wrap justify-between items-center gap-1.5">
                 <div class="flex items-center gap-1.5">
                     <span id="budgetStatusDot" class="w-2 h-2 rounded-full bg-emerald-500"></span>
-                    <span class="text-xs font-extrabold text-slate-600">이번 달 탕비실 예산 현황</span>
+                    <span class="text-xs font-extrabold text-slate-600" id="budgetMonthTitle">이번 달 탕비실 예산 현황</span>
                     <span class="text-[10px] font-extrabold bg-slate-100 text-slate-500 px-1.5 py-0.5 rounded">담당자 전용</span>
                 </div>
-                <div id="adminBudgetControl" class="hidden">
+                <div id="adminBudgetControl" class="hidden flex items-center gap-1">
+                    <button type="button" id="openResetMonthBtn" class="text-[11px] bg-rose-50 hover:bg-rose-100 text-rose-700 border border-rose-200/80 px-2 py-0.5 rounded-lg font-extrabold transition cursor-pointer">🔄 월간 초기화</button>
                     <button type="button" id="openBudgetBtn" class="text-[11px] bg-slate-100 hover:bg-slate-200 text-slate-700 px-2 py-0.5 rounded-lg font-extrabold transition cursor-pointer">⚙️ 예산설정</button>
                 </div>
             </div>
@@ -313,6 +328,64 @@ button:disabled {
     </div>
 </div>
 
+<!-- 월간 초기화 모달 (담당자 전용) -->
+<div id="resetMonthModal" class="fixed inset-0 bg-slate-900/50 backdrop-blur-xs z-50 flex items-center justify-center hidden p-4">
+    <div class="bg-white rounded-3xl p-6 max-w-md w-full shadow-2xl">
+        <div class="flex items-center justify-between mb-1">
+            <h3 class="text-base font-black text-slate-900">🔄 월간 내역 · 예산 초기화</h3>
+            <span id="resetTargetMonthBadge" class="text-[11px] font-extrabold bg-teal-50 text-teal-700 px-2.5 py-0.5 rounded-full">12월 기준</span>
+        </div>
+        <p class="text-xs text-slate-500 mb-4">새 달을 맞아 결제된 내역과 사용 금액을 초기화합니다. 삭제된 내역은 복구할 수 없습니다.</p>
+
+        <!-- 현재 현황 요약 -->
+        <div class="grid grid-cols-3 gap-2 mb-4">
+            <div class="bg-slate-50 border border-slate-100 rounded-2xl p-2.5 text-center">
+                <div class="text-[10px] font-bold text-slate-400">사용 금액</div>
+                <div class="text-xs font-black text-slate-900 mt-0.5 tabular-nums" id="resetSummarySpent">0원</div>
+            </div>
+            <div class="bg-emerald-50/70 border border-emerald-100 rounded-2xl p-2.5 text-center">
+                <div class="text-[10px] font-bold text-emerald-700">결제완료</div>
+                <div class="text-xs font-black text-emerald-800 mt-0.5 tabular-nums" id="resetSummaryPaid">0건</div>
+            </div>
+            <div class="bg-sky-50/70 border border-sky-100 rounded-2xl p-2.5 text-center">
+                <div class="text-[10px] font-bold text-sky-700">발주대기</div>
+                <div class="text-xs font-black text-sky-800 mt-0.5 tabular-nums" id="resetSummaryPending">0건</div>
+            </div>
+        </div>
+
+        <!-- 초기화 방식 선택 -->
+        <div class="space-y-2 mb-5">
+            <label class="flex items-start gap-2.5 p-3 rounded-2xl border-2 border-teal-500 bg-teal-50/40 cursor-pointer transition" id="resetOptPaidLabel">
+                <input type="radio" name="resetMode" value="paid_only" checked class="mt-0.5 accent-teal-600 cursor-pointer">
+                <div>
+                    <div class="text-xs font-black text-slate-900 flex items-center gap-1.5">
+                        <span>결제완료 건만 정리 (미발주 건 이월)</span>
+                        <span class="text-[10px] bg-teal-600 text-white px-1.5 py-0.5 rounded font-extrabold">추천</span>
+                    </div>
+                    <p class="text-[11px] font-medium text-slate-600 mt-0.5 leading-snug">
+                        주문·결제완료된 항목만 비워 예산을 100%로 초기화하고, 아직 주문 전인 대기 건은 다음 달로 그대로 유지합니다.
+                    </p>
+                </div>
+            </label>
+
+            <label class="flex items-start gap-2.5 p-3 rounded-2xl border-2 border-slate-200 bg-white hover:bg-slate-50 cursor-pointer transition" id="resetOptAllLabel">
+                <input type="radio" name="resetMode" value="all" class="mt-0.5 accent-rose-600 cursor-pointer">
+                <div>
+                    <div class="text-xs font-black text-slate-900">전체 신청 내역 모두 초기화</div>
+                    <p class="text-[11px] font-medium text-slate-500 mt-0.5 leading-snug">
+                        발주 대기 건을 포함한 모든 신청 목록을 깨끗하게 비우고 예산을 100%로 초기화합니다.
+                    </p>
+                </div>
+            </label>
+        </div>
+
+        <div class="flex space-x-2">
+            <button type="button" id="closeResetMonthBtn" class="flex-1 bg-slate-100 hover:bg-slate-200 text-slate-700 py-3 rounded-2xl font-extrabold text-xs cursor-pointer transition">취소</button>
+            <button type="button" id="confirmResetMonthBtn" class="flex-1 bg-rose-600 hover:bg-rose-700 text-white py-3 rounded-2xl font-extrabold text-xs cursor-pointer shadow-md shadow-rose-600/15 transition">🔄 초기화 실행</button>
+        </div>
+    </div>
+</div>
+
 <!-- 금액 입력 모달 -->
 <div id="priceModal" class="fixed inset-0 bg-slate-900/50 backdrop-blur-xs z-50 flex items-center justify-center hidden p-4">
     <div class="bg-white rounded-3xl p-6 max-w-sm w-full shadow-2xl">
@@ -419,12 +492,28 @@ function encodePwd(str) {
     catch (e) { return String(str); }
 }
 
+// 현재 연-월 문자열 반환 (예: "2026-12")
+function getCurrentYearMonth() {
+    var now = new Date();
+    var y = now.getFullYear();
+    var m = String(now.getMonth() + 1).padStart(2, "0");
+    return y + "-" + m;
+}
+
+// "YYYY-MM" 문자열을 "N월" 표시로 변환
+function formatMonthLabel(ym) {
+    if (!ym || ym.indexOf("-") === -1) return (new Date().getMonth() + 1) + "월";
+    var parts = ym.split("-");
+    return Number(parts[1]) + "월";
+}
+
 var state = {
     orders: [],
     presets: [],
     totalBudget: 700000,
     notice: "먹고 싶은 간식이나 필요한 비품을 등록해 주세요.",
     pwdToken: DEFAULT_TOKEN,
+    billingMonth: getCurrentYearMonth(),
     updatedAt: 0
 };
 
@@ -483,6 +572,7 @@ function loadLocal() {
                 if (p.totalBudget !== undefined) state.totalBudget = Number(p.totalBudget);
                 if (p.notice) state.notice = p.notice;
                 if (p.pwdToken) state.pwdToken = p.pwdToken;
+                if (p.billingMonth) state.billingMonth = p.billingMonth;
                 if (p.updatedAt) state.updatedAt = Number(p.updatedAt) || 0;
             }
         }
@@ -531,11 +621,35 @@ function pullFromCloud() {
             if (remoteTime >= state.updatedAt || state.updatedAt === 0) {
                 state = remote;
                 if (!state.pwdToken) state.pwdToken = DEFAULT_TOKEN;
+                if (!state.billingMonth) state.billingMonth = getCurrentYearMonth();
                 try { localStorage.setItem(STORAGE_KEY, JSON.stringify(state)); } catch (e) {}
                 renderAll();
             }
         })
         .catch(function() {});
+}
+
+// 새 달 시작 여부 체크 후 담당자 화면에만 알림 배너 표시
+function updateNewMonthBanner() {
+    var banner = document.getElementById("newMonthBanner");
+    var titleEl = document.getElementById("newMonthBannerTitle");
+    var descEl = document.getElementById("newMonthBannerDesc");
+    if (!banner) return;
+
+    var currentYM = getCurrentYearMonth();
+    var savedYM = state.billingMonth || currentYM;
+
+    if (isAdmin && savedYM !== currentYM) {
+        banner.classList.remove("hidden");
+        if (titleEl) {
+            titleEl.innerText = "📅 새 달(" + formatMonthLabel(currentYM) + ")이 시작되었습니다!";
+        }
+        if (descEl) {
+            descEl.innerText = "현재 보드는 " + formatMonthLabel(savedYM) + " 기준입니다. 지난달 결제 내역과 예산을 초기화해 주세요.";
+        }
+    } else {
+        banner.classList.add("hidden");
+    }
 }
 
 // 예산 소진 여부에 따른 신청 폼 잠금/해제 처리
@@ -697,6 +811,11 @@ function renderAll() {
         guideBox.className = "lg:col-span-12 toss-card p-4 sm:p-5 flex flex-col sm:flex-row justify-between items-start sm:items-center gap-3.5";
     }
 
+    var monthTitleEl = document.getElementById("budgetMonthTitle");
+    if (monthTitleEl) {
+        monthTitleEl.innerText = formatMonthLabel(state.billingMonth) + " 탕비실 예산 현황";
+    }
+
     var total = (state.totalBudget !== undefined && state.totalBudget !== null) ? Number(state.totalBudget) : 700000;
     var spent = state.orders.reduce(function(sum, item) { return sum + (Number(item.price) || 0); }, 0);
     var balance = total - spent;
@@ -707,6 +826,7 @@ function renderAll() {
     document.getElementById("budgetProgressBar").style.width = pct + "%";
     updateBudgetColors(balance, pct);
     updatePublicUsageGauge(spent, total, balance);
+    updateNewMonthBanner();
 
     // 잔액 0원 이하 시 신규 신청 폼 자동 잠금
     var exhausted = (balance <= 0);
@@ -968,6 +1088,75 @@ document.getElementById("saveBudgetBtn").onclick = function() {
     renderAll();
     saveToCloud();
     showToast("예산 저장 완료!");
+};
+
+// 월간 초기화 모달 열기 및 옵션 선택 스타일 처리
+function updateResetOptionStyles() {
+    var selected = document.querySelector('input[name="resetMode"]:checked');
+    var isPaidOnly = !selected || selected.value === "paid_only";
+    var paidLabel = document.getElementById("resetOptPaidLabel");
+    var allLabel = document.getElementById("resetOptAllLabel");
+
+    if (isPaidOnly) {
+        paidLabel.className = "flex items-start gap-2.5 p-3 rounded-2xl border-2 border-teal-500 bg-teal-50/40 cursor-pointer transition";
+        allLabel.className = "flex items-start gap-2.5 p-3 rounded-2xl border-2 border-slate-200 bg-white hover:bg-slate-50 cursor-pointer transition";
+    } else {
+        paidLabel.className = "flex items-start gap-2.5 p-3 rounded-2xl border-2 border-slate-200 bg-white hover:bg-slate-50 cursor-pointer transition";
+        allLabel.className = "flex items-start gap-2.5 p-3 rounded-2xl border-2 border-rose-500 bg-rose-50/40 cursor-pointer transition";
+    }
+}
+
+function openResetMonthModal() {
+    var spent = state.orders.reduce(function(sum, item) { return sum + (Number(item.price) || 0); }, 0);
+    var paidCount = state.orders.filter(function(item) { return Number(item.price) > 0; }).length;
+    var pendingCount = state.orders.length - paidCount;
+
+    document.getElementById("resetTargetMonthBadge").innerText = formatMonthLabel(getCurrentYearMonth()) + " 시작";
+    document.getElementById("resetSummarySpent").innerText = spent.toLocaleString() + "원";
+    document.getElementById("resetSummaryPaid").innerText = paidCount + "건";
+    document.getElementById("resetSummaryPending").innerText = pendingCount + "건";
+
+    // 기본값: 결제완료 건만 정리
+    var defaultRadio = document.querySelector('input[name="resetMode"][value="paid_only"]');
+    if (defaultRadio) defaultRadio.checked = true;
+    updateResetOptionStyles();
+
+    document.getElementById("resetMonthModal").classList.remove("hidden");
+}
+
+document.getElementById("openResetMonthBtn").onclick = openResetMonthModal;
+document.getElementById("bannerResetBtn").onclick = openResetMonthModal;
+document.getElementById("closeResetMonthBtn").onclick = function() {
+    document.getElementById("resetMonthModal").classList.add("hidden");
+};
+
+document.querySelectorAll('input[name="resetMode"]').forEach(function(radio) {
+    radio.onchange = updateResetOptionStyles;
+});
+
+document.getElementById("confirmResetMonthBtn").onclick = function() {
+    var selected = document.querySelector('input[name="resetMode"]:checked');
+    var mode = selected ? selected.value : "paid_only";
+    var currentYM = getCurrentYearMonth();
+
+    if (mode === "all") {
+        state.orders = [];
+    } else {
+        // 결제완료(price > 0) 항목만 삭제하고 미발주 건은 다음 달로 이월
+        state.orders = state.orders.filter(function(item) {
+            return !(Number(item.price) > 0);
+        });
+    }
+
+    state.billingMonth = currentYM;
+    document.getElementById("resetMonthModal").classList.add("hidden");
+    renderAll();
+    saveToCloud();
+
+    var msg = mode === "all"
+        ? "🔄 " + formatMonthLabel(currentYM) + " 전체 내역 및 예산 초기화 완료!"
+        : "🔄 " + formatMonthLabel(currentYM) + " 결제완료 건 정리 및 예산 초기화 완료!";
+    showToast(msg);
 };
 
 // 금액 입력 모달
