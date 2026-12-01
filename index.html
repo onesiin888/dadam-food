@@ -316,8 +316,8 @@ button:disabled {
                 </div>
             </div>
 
-            <!-- 2열 상품 카드 그리드 -->
-            <div id="orderList" class="grid grid-cols-1 sm:grid-cols-2 gap-3"></div>
+            <!-- 가로 1줄 리스트 -->
+            <div id="orderList" class="flex flex-col gap-2"></div>
         </div>
     </section>
 </main>
@@ -669,6 +669,11 @@ function formatDateTime(ts) {
     return month + "월 " + day + "일 " + hours + ":" + mins;
 }
 
+// 주문·결제완료 여부 판별 (버튼 완료 처리 및 기존 금액 입력 건 모두 호환)
+function isOrderCompleted(item) {
+    return Boolean(item && (item.ordered || Number(item.price) > 0));
+}
+
 // 로컬 스토리지 데이터 로드
 function loadLocal() {
     try {
@@ -690,7 +695,7 @@ function loadLocal() {
     } catch (e) {}
 }
 
-// Firestore 클라우드 저장
+// 클라우드(Firestore) 저장 및 로컬 동기화
 function saveToCloud() {
     state.updatedAt = Date.now();
     try {
@@ -716,7 +721,7 @@ function saveToCloud() {
     }).catch(function() {});
 }
 
-// Firestore 클라우드 동기화 조회
+// 클라우드(Firestore)에서 최신 데이터 불러오기
 function pullFromCloud() {
     fetch(DB_URL + "?t=" + Date.now())
         .then(function(res) {
@@ -734,6 +739,7 @@ function pullFromCloud() {
             if (remoteTime >= state.updatedAt || state.updatedAt === 0) {
                 state = remote;
                 if (!Array.isArray(state.orders)) state.orders = [];
+                if (!Array.isArray(state.presets)) state.presets = [];
                 if (!Array.isArray(state.archives)) state.archives = [];
                 if (!state.pwdToken) state.pwdToken = DEFAULT_TOKEN;
                 if (!state.billingMonth) state.billingMonth = getCurrentYearMonth();
@@ -886,43 +892,44 @@ function renderAll() {
     document.getElementById("headerNoticeText").innerText = cleanNotice;
 
     var adminBtn = document.getElementById("adminBtn");
-    var historyBtn = document.getElementById("historyBtn");
     var settingsBtn = document.getElementById("settingsBtn");
+    var historyBtn = document.getElementById("historyBtn");
     var budgetCtrl = document.getElementById("adminBudgetControl");
     var guideBox = document.getElementById("orderGuideBox");
     var newMonthBanner = document.getElementById("newMonthBanner");
-    var currentYM = getCurrentYearMonth();
-    var activeMonth = state.billingMonth || currentYM;
-
-    var budgetMonthTitleEl = document.getElementById("budgetMonthTitle");
-    if (budgetMonthTitleEl) {
-        budgetMonthTitleEl.innerText = formatMonthLabel(activeMonth) + " 탕비실 예산 현황";
-    }
 
     if (isAdmin) {
         adminBtn.innerText = "🔓 담당자 종료";
         adminBtn.className = "header-action-btn inline-flex items-center gap-1.5 text-xs bg-rose-600 hover:bg-rose-700 text-white border border-rose-500 px-4 py-2 rounded-xl font-extrabold transition-all cursor-pointer";
-        historyBtn.classList.remove("hidden");
         settingsBtn.classList.remove("hidden");
+        if (historyBtn) historyBtn.classList.remove("hidden");
         budgetCtrl.classList.remove("hidden");
         guideBox.className = "lg:col-span-7 toss-card p-4 sm:p-5 flex flex-col sm:flex-row justify-between items-start sm:items-center gap-3.5";
+    } else {
+        adminBtn.innerText = "🔒 담당자 로그인";
+        adminBtn.className = "header-action-btn inline-flex items-center gap-1.5 text-xs bg-[#1E293B] hover:bg-[#0F172A] text-white border border-slate-700 px-4 py-2 rounded-xl font-extrabold transition-all cursor-pointer";
+        settingsBtn.classList.add("hidden");
+        if (historyBtn) historyBtn.classList.add("hidden");
+        budgetCtrl.classList.add("hidden");
+        guideBox.className = "lg:col-span-12 toss-card p-4 sm:p-5 flex flex-col sm:flex-row justify-between items-start sm:items-center gap-3.5";
+    }
 
-        // 달이 바뀌었으면 담당자 전용 새 달 초기화 안내 배너 노출
-        if (activeMonth !== currentYM) {
-            document.getElementById("newMonthBannerTitle").innerText = formatYearMonthLabel(currentYM) + "이 시작되었습니다!";
-            document.getElementById("newMonthBannerDesc").innerText = formatYearMonthLabel(activeMonth) + " 정산 내역을 보관하고 새 달 예산을 초기화해 주세요.";
+    // 새 달 시작 알림 배너 (담당자 로그인 상태이고 기준 월이 현재 월과 다를 때 표시)
+    var currentYm = getCurrentYearMonth();
+    var billingYm = state.billingMonth || currentYm;
+    if (newMonthBanner) {
+        if (isAdmin && billingYm !== currentYm) {
+            document.getElementById("newMonthBannerTitle").innerText = formatYearMonthLabel(currentYm) + "이 시작되었습니다!";
+            document.getElementById("newMonthBannerDesc").innerText = formatYearMonthLabel(billingYm) + " 내역을 구매 정산 목록에 보관하고 새 달 보드를 시작할 수 있습니다.";
             newMonthBanner.classList.remove("hidden");
         } else {
             newMonthBanner.classList.add("hidden");
         }
-    } else {
-        adminBtn.innerText = "🔒 담당자 로그인";
-        adminBtn.className = "header-action-btn inline-flex items-center gap-1.5 text-xs bg-[#1E293B] hover:bg-[#0F172A] text-white border border-slate-700 px-4 py-2 rounded-xl font-extrabold transition-all cursor-pointer";
-        historyBtn.classList.add("hidden");
-        settingsBtn.classList.add("hidden");
-        budgetCtrl.classList.add("hidden");
-        newMonthBanner.classList.add("hidden");
-        guideBox.className = "lg:col-span-12 toss-card p-4 sm:p-5 flex flex-col sm:flex-row justify-between items-start sm:items-center gap-3.5";
+    }
+
+    var budgetTitleEl = document.getElementById("budgetMonthTitle");
+    if (budgetTitleEl) {
+        budgetTitleEl.innerText = formatMonthLabel(billingYm) + " 탕비실 예산 현황";
     }
 
     var total = (state.totalBudget !== undefined && state.totalBudget !== null) ? Number(state.totalBudget) : 700000;
@@ -940,7 +947,7 @@ function renderAll() {
     var exhausted = (balance <= 0);
     updateOrderFormLockState(exhausted);
 
-    // 신청 현황 2열 카드 렌더링
+    // 신청 현황 가로 1줄 리스트 렌더링
     var sortType = document.getElementById("sortOrder").value;
     var catFilter = document.getElementById("filterCategory").value;
     var listEl = document.getElementById("orderList");
@@ -956,117 +963,103 @@ function renderAll() {
     document.getElementById("totalCount").innerText = list.length + "건";
 
     if (list.length === 0) {
-        listEl.innerHTML = '<div class="sm:col-span-2 toss-card p-8 text-center text-slate-400 text-xs font-extrabold">등록된 신청 내역이 없습니다. 좌측에서 첫 간식이나 비품을 신청해보세요!</div>';
+        listEl.innerHTML = '<div class="toss-card p-8 text-center text-slate-400 text-xs font-extrabold">등록된 신청 내역이 없습니다. 좌측에서 첫 간식이나 비품을 신청해보세요!</div>';
         return;
     }
 
     list.forEach(function(o) {
-        var isPaid = Number(o.price) > 0;
+        var isCompleted = isOrderCompleted(o);
         var visual = getCategoryVisual(o.category);
         var displayDateTime = (o.date && o.date.indexOf(":") !== -1) ? o.date : formatDateTime(o.id);
 
-        // 결제완료 처리된 카드만 차분한 그레이 톤으로 구분
-        var card = document.createElement("div");
-        card.className = isPaid
-            ? "rounded-[20px] p-4 flex flex-col justify-between gap-3 bg-slate-200/70 border border-slate-300/80 transition"
-            : "toss-card p-4 flex flex-col justify-between gap-3 hover:shadow-md transition";
+        // 가로 1줄 행 컨테이너 (결제완료 처리된 항목은 차분한 그레이 톤)
+        var row = document.createElement("div");
+        row.className = isCompleted
+            ? "rounded-2xl px-3.5 py-2.5 bg-slate-200/70 border border-slate-300/80 transition"
+            : "toss-card rounded-2xl px-3.5 py-2.5 hover:shadow-md transition";
 
-        var topArea = document.createElement("div");
-        topArea.className = "space-y-2";
+        var mainLine = document.createElement("div");
+        mainLine.className = "flex flex-wrap sm:flex-nowrap items-center justify-between gap-2.5";
 
-        var itemHeader = document.createElement("div");
-        itemHeader.className = "flex items-start gap-3";
+        // 좌측: 분류 아이콘 + 품목명 + 메타 정보 + 구매링크
+        var leftWrap = document.createElement("div");
+        leftWrap.className = "flex items-center gap-2.5 min-w-0 flex-1";
 
-        var thumbWrap = document.createElement("div");
-        thumbWrap.className = "w-11 h-11 rounded-xl flex flex-col items-center justify-center shrink-0 overflow-hidden shadow-2xs select-none "
-            + (isPaid ? "bg-slate-300/80 grayscale opacity-75" : visual.bg);
-        thumbWrap.innerHTML = '<span class="text-xl leading-none">' + visual.emoji + '</span>';
+        var iconBox = document.createElement("div");
+        iconBox.className = "w-8 h-8 rounded-xl flex items-center justify-center shrink-0 select-none "
+            + (isCompleted ? "bg-slate-300/80 grayscale opacity-75" : visual.bg);
+        iconBox.innerHTML = '<span class="text-base leading-none">' + visual.emoji + '</span>';
 
-        var textWrap = document.createElement("div");
-        textWrap.className = "flex-1 min-w-0";
+        var infoWrap = document.createElement("div");
+        infoWrap.className = "min-w-0 flex-1";
 
         var linkTag = (o.link && o.link.indexOf("http") === 0)
-            ? '<a href="' + o.link + '" target="_blank" rel="noopener noreferrer" class="text-[10px] font-extrabold px-2 py-0.5 rounded transition '
-                + (isPaid ? 'text-slate-600 bg-slate-300/70 hover:bg-slate-300' : 'text-teal-700 bg-teal-50 hover:bg-teal-100') + '">구매링크 ↗</a>'
+            ? '<a href="' + o.link + '" target="_blank" rel="noopener noreferrer" class="shrink-0 text-[10px] font-extrabold px-2 py-0.5 rounded-md transition '
+                + (isCompleted ? 'text-slate-600 bg-slate-300/70 hover:bg-slate-300' : 'text-teal-700 bg-teal-50 hover:bg-teal-100') + '">링크 ↗</a>'
             : '';
 
-        var paidBadge = isPaid
-            ? '<span class="text-[10px] font-extrabold text-slate-700 bg-slate-300/90 px-1.5 py-0.5 rounded">✅ 주문·결제완료</span>'
-            : '';
+        var titleClass = isCompleted
+            ? "text-sm font-black text-slate-600 truncate"
+            : "text-sm font-black text-slate-900 truncate";
 
-        var catBadgeClass = isPaid
-            ? "text-[10px] font-extrabold text-slate-500 bg-slate-300/60 px-1.5 py-0.5 rounded"
-            : "text-[10px] font-extrabold text-slate-500 bg-slate-100 px-1.5 py-0.5 rounded";
-
-        var titleClass = isPaid
-            ? "text-sm font-black text-slate-600 leading-snug break-words"
-            : "text-sm font-black text-slate-900 leading-snug break-words";
-
-        textWrap.innerHTML = '<div class="flex flex-wrap items-center justify-between gap-1 mb-0.5">'
-            + '<div class="flex items-center gap-1">'
-            + '<span class="' + catBadgeClass + '">' + o.category + '</span>'
-            + paidBadge
-            + '</div>'
+        infoWrap.innerHTML = '<div class="flex items-center gap-1.5 min-w-0">'
+            + '<h3 class="' + titleClass + '" title="' + o.name + '">' + o.name + '</h3>'
             + linkTag
             + '</div>'
-            + '<h3 class="' + titleClass + '">' + o.name + '</h3>'
-            + '<div class="flex flex-wrap items-center gap-1.5 mt-1">'
-            + '<span class="text-[11px] font-bold text-slate-400">' + o.author + ' · ' + displayDateTime + '</span>'
+            + '<div class="flex flex-wrap items-center gap-1.5 mt-0.5 text-[11px] font-bold text-slate-400">'
+            + '<span class="text-[10px] font-extrabold ' + (isCompleted ? 'text-slate-500' : 'text-slate-500') + '">' + o.category + '</span>'
+            + '<span>·</span>'
+            + '<span>' + o.author + '</span>'
+            + '<span>·</span>'
+            + '<span class="tabular-nums">' + displayDateTime + '</span>'
             + '</div>';
 
-        itemHeader.appendChild(thumbWrap);
-        itemHeader.appendChild(textWrap);
-        topArea.appendChild(itemHeader);
+        leftWrap.appendChild(iconBox);
+        leftWrap.appendChild(infoWrap);
 
-        if (o.reqNote) {
-            var noteDiv = document.createElement("div");
-            noteDiv.className = isPaid
-                ? "text-[11px] font-bold bg-slate-300/50 text-slate-600 px-3 py-1.5 rounded-xl break-all leading-relaxed"
-                : "text-[11px] font-bold bg-amber-50 text-amber-900 px-3 py-1.5 rounded-xl break-all leading-relaxed";
-            noteDiv.innerHTML = "📝 " + o.reqNote;
-            topArea.appendChild(noteDiv);
-        }
-        if (o.adminMemo) {
-            var admDiv = document.createElement("div");
-            admDiv.className = isPaid
-                ? "text-[11px] font-extrabold bg-slate-300/60 text-slate-700 px-3 py-1.5 rounded-xl break-all leading-relaxed"
-                : "text-[11px] font-extrabold bg-teal-50 text-teal-900 px-3 py-1.5 rounded-xl break-all leading-relaxed";
-            admDiv.innerHTML = "📢 담당자 안내: " + o.adminMemo;
-            topArea.appendChild(admDiv);
-        }
+        // 우측: 상태 배지 + 담당자 전용 원클릭 액션 버튼
+        var rightWrap = document.createElement("div");
+        rightWrap.className = "flex flex-wrap items-center gap-1.5 shrink-0 ml-auto";
 
-        card.appendChild(topArea);
-
-        // 하단 상태 푸터 바 (카드 높이를 동일하게 유지하면서 맨 아래 바닥에 고정)
-        var bottomArea = document.createElement("div");
-        bottomArea.className = "mt-auto space-y-2 pt-2 border-t " + (isPaid ? "border-slate-300/80" : "border-slate-100");
-
-        var statusFooter = document.createElement("div");
-        if (isPaid) {
-            statusFooter.className = "flex items-center justify-between text-[11px] font-extrabold text-slate-700 bg-slate-300/60 px-3 py-1.5 rounded-xl";
-            statusFooter.innerHTML = '<span class="flex items-center gap-1"><span>✅</span><span>주문·결제완료</span></span>'
-                + '<span class="text-slate-900 font-black tabular-nums">' + Number(o.price).toLocaleString() + '원</span>';
+        var statusBadge = document.createElement("span");
+        if (isCompleted) {
+            statusBadge.className = "inline-flex items-center gap-1 text-[11px] font-extrabold text-slate-700 bg-slate-300/80 px-2.5 py-1 rounded-lg whitespace-nowrap";
+            statusBadge.innerText = "✅ 주문·결제완료";
         } else if (o.adminMemo) {
-            statusFooter.className = "flex items-center justify-between text-[11px] font-extrabold text-indigo-800 bg-indigo-50/90 px-3 py-1.5 rounded-xl";
-            statusFooter.innerHTML = '<span class="flex items-center gap-1"><span>💬</span><span>담당자 확인</span></span>'
-                + '<span class="text-[10px] font-bold text-indigo-600/90">안내 등록됨</span>';
+            statusBadge.className = "inline-flex items-center gap-1 text-[11px] font-extrabold text-indigo-800 bg-indigo-50 px-2.5 py-1 rounded-lg whitespace-nowrap";
+            statusBadge.innerText = "💬 담당자 확인";
         } else {
-            statusFooter.className = "flex items-center justify-between text-[11px] font-extrabold text-sky-800 bg-sky-50/90 px-3 py-1.5 rounded-xl";
-            statusFooter.innerHTML = '<span class="flex items-center gap-1"><span>⏳</span><span>발주 대기</span></span>'
-                + '<span class="text-[10px] font-bold text-sky-600/90">주문 예정</span>';
+            statusBadge.className = "inline-flex items-center gap-1 text-[11px] font-extrabold text-sky-800 bg-sky-50 px-2.5 py-1 rounded-lg whitespace-nowrap";
+            statusBadge.innerText = "⏳ 발주 대기";
         }
-        bottomArea.appendChild(statusFooter);
+        rightWrap.appendChild(statusBadge);
 
         if (isAdmin) {
-            var adminBar = document.createElement("div");
-            adminBar.className = "pt-1.5 flex flex-wrap justify-between items-center gap-1";
-
-            var leftBtns = document.createElement("div");
-            leftBtns.className = "flex items-center gap-1";
+            var orderBtn = document.createElement("button");
+            orderBtn.type = "button";
+            if (isCompleted) {
+                orderBtn.className = "text-[11px] px-2.5 py-1 rounded-lg font-extrabold bg-white hover:bg-slate-100 text-slate-600 border border-slate-300 cursor-pointer whitespace-nowrap";
+                orderBtn.innerText = "↩️ 완료취소";
+            } else {
+                orderBtn.className = "text-[11px] px-2.5 py-1 rounded-lg font-extrabold bg-emerald-600 hover:bg-emerald-700 text-white cursor-pointer whitespace-nowrap shadow-2xs";
+                orderBtn.innerText = "✅ 주문완료";
+            }
+            orderBtn.onclick = function() {
+                if (isOrderCompleted(o)) {
+                    o.ordered = false;
+                    o.price = 0;
+                    showToast("↩️ 발주 대기 상태로 변경되었습니다.");
+                } else {
+                    o.ordered = true;
+                    showToast("✅ 주문·결제완료 처리되었습니다.");
+                }
+                renderAll();
+                saveToCloud();
+            };
 
             var memoBtn = document.createElement("button");
             memoBtn.type = "button";
-            memoBtn.className = "text-[10px] px-2.5 py-1 rounded-lg font-extrabold bg-white/80 hover:bg-white text-slate-700 border border-slate-200 cursor-pointer";
+            memoBtn.className = "text-[11px] px-2 py-1 rounded-lg font-extrabold bg-white/90 hover:bg-white text-slate-700 border border-slate-200 cursor-pointer whitespace-nowrap";
             memoBtn.innerText = "💬 메모";
             memoBtn.onclick = function() {
                 activeOrderId = o.id;
@@ -1074,22 +1067,9 @@ function renderAll() {
                 document.getElementById("memoModal").classList.remove("hidden");
             };
 
-            var priceBtn = document.createElement("button");
-            priceBtn.type = "button";
-            priceBtn.className = "text-[10px] px-2.5 py-1 rounded-lg font-extrabold bg-emerald-50 hover:bg-emerald-100 text-emerald-800 border border-emerald-200 cursor-pointer";
-            priceBtn.innerText = "💰 금액입력";
-            priceBtn.onclick = function() {
-                activeOrderId = o.id;
-                document.getElementById("priceInputModal").value = o.price || "";
-                document.getElementById("priceModal").classList.remove("hidden");
-            };
-
-            leftBtns.appendChild(memoBtn);
-            leftBtns.appendChild(priceBtn);
-
             var delBtn = document.createElement("button");
             delBtn.type = "button";
-            delBtn.className = "text-[10px] px-2.5 py-1 rounded-lg font-extrabold text-rose-600 hover:bg-rose-50 cursor-pointer";
+            delBtn.className = "text-[11px] px-2 py-1 rounded-lg font-extrabold text-rose-600 hover:bg-rose-50 cursor-pointer whitespace-nowrap";
             delBtn.innerText = "삭제";
             delBtn.onclick = function() {
                 state.orders = state.orders.filter(function(item) { return item.id !== o.id; });
@@ -1098,13 +1078,39 @@ function renderAll() {
                 showToast("삭제되었습니다.");
             };
 
-            adminBar.appendChild(leftBtns);
-            adminBar.appendChild(delBtn);
-            bottomArea.appendChild(adminBar);
+            rightWrap.appendChild(orderBtn);
+            rightWrap.appendChild(memoBtn);
+            rightWrap.appendChild(delBtn);
         }
 
-        card.appendChild(bottomArea);
-        listEl.appendChild(card);
+        mainLine.appendChild(leftWrap);
+        mainLine.appendChild(rightWrap);
+        row.appendChild(mainLine);
+
+        // 신청 메모 또는 담당자 안내가 있는 경우에만 하단 1줄로 깔끔하게 표시
+        if (o.reqNote || o.adminMemo) {
+            var memoWrap = document.createElement("div");
+            memoWrap.className = "mt-2 pt-1.5 border-t flex flex-wrap gap-1.5 " + (isCompleted ? "border-slate-300/70" : "border-slate-100");
+            if (o.reqNote) {
+                var noteChip = document.createElement("span");
+                noteChip.className = isCompleted
+                    ? "text-[11px] font-bold bg-slate-300/50 text-slate-600 px-2.5 py-0.5 rounded-lg break-all"
+                    : "text-[11px] font-bold bg-amber-50 text-amber-900 px-2.5 py-0.5 rounded-lg break-all";
+                noteChip.innerText = "📝 " + o.reqNote;
+                memoWrap.appendChild(noteChip);
+            }
+            if (o.adminMemo) {
+                var admChip = document.createElement("span");
+                admChip.className = isCompleted
+                    ? "text-[11px] font-extrabold bg-slate-300/60 text-slate-700 px-2.5 py-0.5 rounded-lg break-all"
+                    : "text-[11px] font-extrabold bg-teal-50 text-teal-900 px-2.5 py-0.5 rounded-lg break-all";
+                admChip.innerText = "📢 담당자: " + o.adminMemo;
+                memoWrap.appendChild(admChip);
+            }
+            row.appendChild(memoWrap);
+        }
+
+        listEl.appendChild(row);
     });
 }
 
@@ -1215,8 +1221,8 @@ function updateResetOptionStyles() {
 function openResetMonthModal() {
     if (!isAdmin) return;
     var archiveMonth = state.billingMonth || getCurrentYearMonth();
-    var paidOrders = state.orders.filter(function(item) { return Number(item.price) > 0; });
-    var pendingOrders = state.orders.filter(function(item) { return !(Number(item.price) > 0); });
+    var paidOrders = state.orders.filter(function(item) { return isOrderCompleted(item); });
+    var pendingOrders = state.orders.filter(function(item) { return !isOrderCompleted(item); });
     var spent = paidOrders.reduce(function(sum, item) { return sum + (Number(item.price) || 0); }, 0);
 
     document.getElementById("resetTargetMonthBadge").innerText = formatMonthLabel(getCurrentYearMonth()) + " 시작";
@@ -1248,7 +1254,7 @@ document.getElementById("confirmResetMonthBtn").onclick = function() {
     var archiveMonth = state.billingMonth || getCurrentYearMonth();
 
     // 결제완료 항목을 월별 구매 정산 목록(archives)에 자동 보관
-    var paidOrders = state.orders.filter(function(item) { return Number(item.price) > 0; });
+    var paidOrders = state.orders.filter(function(item) { return isOrderCompleted(item); });
     if (paidOrders.length > 0) {
         if (!Array.isArray(state.archives)) state.archives = [];
         var existing = state.archives.find(function(a) { return a.month === archiveMonth; });
@@ -1295,7 +1301,7 @@ document.getElementById("confirmResetMonthBtn").onclick = function() {
     if (mode === "all") {
         state.orders = [];
     } else {
-        state.orders = state.orders.filter(function(item) { return !(Number(item.price) > 0); });
+        state.orders = state.orders.filter(function(item) { return !isOrderCompleted(item); });
     }
 
     state.billingMonth = getCurrentYearMonth();
@@ -1316,7 +1322,7 @@ function getSettlementDatasets() {
 
     // 1. 현재 진행 중인 달의 결제완료 항목을 실시간 정산 데이터로 포함
     var liveMonth = state.billingMonth || getCurrentYearMonth();
-    var livePaidItems = state.orders.filter(function(item) { return Number(item.price) > 0; }).map(function(item) {
+    var livePaidItems = state.orders.filter(function(item) { return isOrderCompleted(item); }).map(function(item) {
         return {
             id: item.id,
             author: item.author || "익명",
