@@ -203,7 +203,7 @@ button:disabled {
                 </div>
             </div>
 
-            <!-- 우측: 일반 직원용 예산 사용률 게이지 -->
+            <!-- 우측: 일반 직원용 예산 사용률 게이지 (금액 비노출, %만 표시) -->
             <div id="publicGaugeWrap" class="shrink-0 w-full sm:w-auto flex justify-end">
                 <div id="publicUsageGauge" class="w-full sm:w-[248px] rounded-2xl border px-4 py-2.5 transition-all duration-300 bg-emerald-50/70 border-emerald-200/80">
                     <div class="flex items-center justify-between gap-2 mb-1.5">
@@ -224,7 +224,7 @@ button:disabled {
         </div>
     </section>
 
-    <!-- 하단 섹션: [좌측: 간식·비품 신청하기] + [우측: 신청 현황 2열 카드 그리드] -->
+    <!-- 하단 섹션: [좌측: 간식·비품 신청하기] + [우측: 신청 현황 가로 1줄 리스트] -->
     <section class="grid grid-cols-1 lg:grid-cols-12 gap-4 items-start">
 
         <!-- 좌측 (4칸): 간식 · 비품 신청하기 -->
@@ -485,13 +485,18 @@ button:disabled {
     </div>
 </div>
 
-<!-- 금액 입력 모달 -->
+<!-- 금액 입력 모달 (담당자 전용) -->
 <div id="priceModal" class="fixed inset-0 bg-slate-900/50 backdrop-blur-xs z-50 flex items-center justify-center hidden p-4">
     <div class="bg-white rounded-3xl p-6 max-w-sm w-full shadow-2xl">
-        <h3 class="text-base font-black text-slate-900 mb-2">💰 결제 금액 입력</h3>
-        <input type="number" id="priceInputModal" placeholder="예: 15000" class="w-full text-sm px-4 py-3 toss-input mb-4 font-bold">
+        <div class="flex items-center justify-between gap-2 mb-1">
+            <h3 class="text-base font-black text-slate-900">💰 결제 금액 입력</h3>
+            <span class="text-[10px] font-extrabold bg-slate-100 text-slate-500 px-2 py-0.5 rounded-md">담당자 전용</span>
+        </div>
+        <p id="priceModalTargetName" class="text-xs font-extrabold text-teal-700 mb-1 truncate"></p>
+        <p class="text-[11px] font-medium text-slate-400 mb-3">입력한 금액은 일반 직원에게 노출되지 않으며, 담당자 화면과 구매 정산 목록에만 표시됩니다.</p>
+        <input type="number" id="priceInputModal" min="0" placeholder="예: 15000 (0 입력 시 금액 초기화)" class="w-full text-sm px-4 py-3 toss-input mb-4 font-bold tabular-nums">
         <div class="flex space-x-2">
-            <button type="button" id="closePriceBtn" class="flex-1 bg-slate-100 text-slate-700 py-3 rounded-2xl font-extrabold text-xs cursor-pointer">취소</button>
+            <button type="button" id="closePriceBtn" class="flex-1 bg-slate-100 hover:bg-slate-200 text-slate-700 py-3 rounded-2xl font-extrabold text-xs cursor-pointer">취소</button>
             <button type="button" id="savePriceBtn" class="flex-1 dadam-mint-btn text-white py-3 rounded-2xl font-extrabold text-xs cursor-pointer">금액 저장</button>
         </div>
     </div>
@@ -669,7 +674,7 @@ function formatDateTime(ts) {
     return month + "월 " + day + "일 " + hours + ":" + mins;
 }
 
-// 주문·결제완료 여부 판별 (버튼 완료 처리 및 기존 금액 입력 건 모두 호환)
+// 주문·결제완료 여부 판별 (버튼 완료 처리 및 금액 입력 건 모두 호환)
 function isOrderCompleted(item) {
     return Boolean(item && (item.ordered || Number(item.price) > 0));
 }
@@ -820,7 +825,7 @@ function updateBudgetColors(balance, pct) {
     }
 }
 
-// 일반 직원용 예산 사용률 미니 프로그레스 위젯
+// 일반 직원용 예산 사용률 미니 프로그레스 위젯 (금액 비노출, % 및 색상만 표시)
 function updatePublicUsageGauge(spent, total, balance) {
     var wrapEl = document.getElementById("publicGaugeWrap");
     var gaugeEl = document.getElementById("publicUsageGauge");
@@ -969,6 +974,7 @@ function renderAll() {
 
     list.forEach(function(o) {
         var isCompleted = isOrderCompleted(o);
+        var hasPrice = Number(o.price) > 0;
         var visual = getCategoryVisual(o.category);
         var displayDateTime = (o.date && o.date.indexOf(":") !== -1) ? o.date : formatDateTime(o.id);
 
@@ -1007,7 +1013,7 @@ function renderAll() {
             + linkTag
             + '</div>'
             + '<div class="flex flex-wrap items-center gap-1.5 mt-0.5 text-[11px] font-bold text-slate-400">'
-            + '<span class="text-[10px] font-extrabold ' + (isCompleted ? 'text-slate-500' : 'text-slate-500') + '">' + o.category + '</span>'
+            + '<span class="text-[10px] font-extrabold text-slate-500">' + o.category + '</span>'
             + '<span>·</span>'
             + '<span>' + o.author + '</span>'
             + '<span>·</span>'
@@ -1017,7 +1023,7 @@ function renderAll() {
         leftWrap.appendChild(iconBox);
         leftWrap.appendChild(infoWrap);
 
-        // 우측: 상태 배지 + 담당자 전용 원클릭 액션 버튼
+        // 우측: 상태 배지 + 담당자 전용 결제 금액 & 액션 버튼 (일반 직원에게는 금액 절대 미노출)
         var rightWrap = document.createElement("div");
         rightWrap.className = "flex flex-wrap items-center gap-1.5 shrink-0 ml-auto";
 
@@ -1034,7 +1040,27 @@ function renderAll() {
         }
         rightWrap.appendChild(statusBadge);
 
+        // 담당자 로그인 상태에서만 결제 금액 확인/입력 및 관리 버튼 노출
         if (isAdmin) {
+            var priceBtn = document.createElement("button");
+            priceBtn.type = "button";
+            if (hasPrice) {
+                priceBtn.title = "클릭하여 결제 금액 수정 (담당자 전용)";
+                priceBtn.className = "text-[11px] px-2.5 py-1 rounded-lg font-black bg-emerald-50 hover:bg-emerald-100 text-emerald-800 border border-emerald-300/90 cursor-pointer whitespace-nowrap tabular-nums transition";
+                priceBtn.innerText = "💳 " + Number(o.price).toLocaleString() + "원";
+            } else {
+                priceBtn.title = "결제 금액 입력 (담당자 전용)";
+                priceBtn.className = "text-[11px] px-2.5 py-1 rounded-lg font-extrabold bg-amber-50 hover:bg-amber-100 text-amber-800 border border-amber-200 cursor-pointer whitespace-nowrap transition";
+                priceBtn.innerText = "💰 금액입력";
+            }
+            priceBtn.onclick = function() {
+                activeOrderId = o.id;
+                document.getElementById("priceModalTargetName").innerText = "품목: " + o.name;
+                document.getElementById("priceInputModal").value = o.price > 0 ? o.price : "";
+                document.getElementById("priceModal").classList.remove("hidden");
+                document.getElementById("priceInputModal").focus();
+            };
+
             var orderBtn = document.createElement("button");
             orderBtn.type = "button";
             if (isCompleted) {
@@ -1065,6 +1091,7 @@ function renderAll() {
                 activeOrderId = o.id;
                 document.getElementById("memoInputModal").value = o.adminMemo || "";
                 document.getElementById("memoModal").classList.remove("hidden");
+                document.getElementById("memoInputModal").focus();
             };
 
             var delBtn = document.createElement("button");
@@ -1078,6 +1105,7 @@ function renderAll() {
                 showToast("삭제되었습니다.");
             };
 
+            rightWrap.appendChild(priceBtn);
             rightWrap.appendChild(orderBtn);
             rightWrap.appendChild(memoBtn);
             rightWrap.appendChild(delBtn);
@@ -1142,7 +1170,7 @@ function tryLogin() {
         localStorage.setItem(ADMIN_KEY, "true");
         document.getElementById("loginModal").classList.add("hidden");
         renderAll();
-        showToast("🔓 담당자 로그인 성공! 예산 현황이 활성화되었습니다.");
+        showToast("🔓 담당자 로그인 성공! 예산 및 금액 관리가 활성화되었습니다.");
     } else {
         showToast("비밀번호가 올바르지 않습니다.");
     }
@@ -1171,6 +1199,7 @@ document.getElementById("orderForm").onsubmit = function(e) {
         reqNote: document.getElementById("req_note").value.trim(),
         likes: 1,
         price: 0,
+        ordered: false,
         adminMemo: "",
         date: formatDateTime(nowTs)
     };
@@ -1191,16 +1220,21 @@ document.getElementById("filterCategory").onchange = renderAll;
 document.getElementById("openBudgetBtn").onclick = function() {
     document.getElementById("budgetInputModal").value = (state.totalBudget !== undefined && state.totalBudget !== null) ? state.totalBudget : 700000;
     document.getElementById("budgetModal").classList.remove("hidden");
+    document.getElementById("budgetInputModal").focus();
 };
 document.getElementById("closeBudgetBtn").onclick = function() {
     document.getElementById("budgetModal").classList.add("hidden");
 };
-document.getElementById("saveBudgetBtn").onclick = function() {
+function saveBudgetValue() {
     state.totalBudget = Number(document.getElementById("budgetInputModal").value) || 0;
     document.getElementById("budgetModal").classList.add("hidden");
     renderAll();
     saveToCloud();
     showToast("예산 저장 완료!");
+}
+document.getElementById("saveBudgetBtn").onclick = saveBudgetValue;
+document.getElementById("budgetInputModal").onkeydown = function(e) {
+    if (e.key === "Enter") saveBudgetValue();
 };
 
 // 담당자 전용: 월간 초기화 모달 열기 & 실행
@@ -1566,7 +1600,6 @@ document.getElementById("exportExcelBtn").onclick = function() {
     var monthTag = rec.month || getCurrentYearMonth();
     var fileBaseName = "다담랩스_탕비실_정산내역_" + monthTag;
 
-    // 상단 정산 요약 + 품목 상세 표 + 총 합계 행 구성
     var rows = [
         ["다담랩스 탕비실 · 비품 구매 정산서"],
         ["정산 월", rec.title, "", "", "", "", "", ""],
@@ -1599,16 +1632,15 @@ document.getElementById("exportExcelBtn").onclick = function() {
             var wb = XLSX.utils.book_new();
             var ws = XLSX.utils.aoa_to_sheet(rows);
 
-            // 엑셀 열 너비 보기 좋게 자동 맞춤
             ws["!cols"] = [
-                { wch: 6 },  // No
-                { wch: 18 }, // 날짜
-                { wch: 15 }, // 분류
-                { wch: 32 }, // 품목명
-                { wch: 12 }, // 신청자
-                { wch: 15 }, // 결제금액
-                { wch: 42 }, // 구매링크
-                { wch: 28 }  // 비고
+                { wch: 6 },
+                { wch: 18 },
+                { wch: 15 },
+                { wch: 32 },
+                { wch: 12 },
+                { wch: 15 },
+                { wch: 42 },
+                { wch: 28 }
             ];
 
             var sheetName = formatYearMonthLabel(monthTag).replace(/[\\/?*[\]]/g, "") + " 정산";
@@ -1619,7 +1651,6 @@ document.getElementById("exportExcelBtn").onclick = function() {
         }
     } catch (e) {}
 
-    // SheetJS 라이브러리를 불러오지 못한 환경일 경우 한글 깨짐 방지(UTF-8 BOM) CSV로 자동 다운로드
     var csvLines = rows.map(function(r) {
         return r.map(function(cell) {
             var str = String(cell === undefined || cell === null ? "" : cell).replace(/"/g, '""');
@@ -1666,26 +1697,42 @@ document.getElementById("deleteArchiveBtn").onclick = function() {
     showToast("🗑️ " + formatYearMonthLabel(targetMonth) + " 정산 기록이 삭제되었습니다.");
 };
 
-// 금액 입력 모달
+// 금액 입력 모달 (담당자 전용 — 금액 > 0 저장 시 주문·결제완료 자동 반영)
+var priceModalEl = document.getElementById("priceModal");
 document.getElementById("closePriceBtn").onclick = function() {
-    document.getElementById("priceModal").classList.add("hidden");
+    priceModalEl.classList.add("hidden");
 };
-document.getElementById("savePriceBtn").onclick = function() {
+priceModalEl.onclick = function(e) {
+    if (e.target === priceModalEl) priceModalEl.classList.add("hidden");
+};
+function savePriceValue() {
     var target = state.orders.find(function(x) { return x.id === activeOrderId; });
     if (target) {
-        target.price = Number(document.getElementById("priceInputModal").value) || 0;
+        var amount = Math.max(0, Number(document.getElementById("priceInputModal").value) || 0);
+        target.price = amount;
+        if (amount > 0) {
+            target.ordered = true;
+        }
         renderAll();
         saveToCloud();
-        showToast("금액 반영 완료!");
+        showToast(amount > 0 ? ("💰 " + amount.toLocaleString() + "원 반영 및 결제완료 처리됨!") : "결제 금액이 0원으로 초기화되었습니다.");
     }
-    document.getElementById("priceModal").classList.add("hidden");
+    priceModalEl.classList.add("hidden");
+}
+document.getElementById("savePriceBtn").onclick = savePriceValue;
+document.getElementById("priceInputModal").onkeydown = function(e) {
+    if (e.key === "Enter") savePriceValue();
 };
 
 // 담당자 메모 모달
+var memoModalEl = document.getElementById("memoModal");
 document.getElementById("closeMemoBtn").onclick = function() {
-    document.getElementById("memoModal").classList.add("hidden");
+    memoModalEl.classList.add("hidden");
 };
-document.getElementById("saveMemoBtn").onclick = function() {
+memoModalEl.onclick = function(e) {
+    if (e.target === memoModalEl) memoModalEl.classList.add("hidden");
+};
+function saveMemoValue() {
     var target = state.orders.find(function(x) { return x.id === activeOrderId; });
     if (target) {
         target.adminMemo = document.getElementById("memoInputModal").value.trim();
@@ -1693,7 +1740,11 @@ document.getElementById("saveMemoBtn").onclick = function() {
         saveToCloud();
         showToast("메모 저장 완료!");
     }
-    document.getElementById("memoModal").classList.add("hidden");
+    memoModalEl.classList.add("hidden");
+}
+document.getElementById("saveMemoBtn").onclick = saveMemoValue;
+document.getElementById("memoInputModal").onkeydown = function(e) {
+    if (e.key === "Enter") saveMemoValue();
 };
 
 // 보드 설정 모달
