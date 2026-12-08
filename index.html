@@ -174,14 +174,15 @@ button:disabled {
                     <span class="text-xs font-extrabold text-slate-600" id="budgetMonthTitle">이번 달 탕비실 예산 현황</span>
                     <span class="text-[10px] font-extrabold bg-slate-100 text-slate-500 px-1.5 py-0.5 rounded">담당자 전용</span>
                 </div>
-                <div id="adminBudgetControl" class="hidden flex items-center gap-1">
-                    <button type="button" id="openResetMonthBtn" class="text-[11px] bg-rose-50 hover:bg-rose-100 text-rose-700 border border-rose-200/80 px-2 py-0.5 rounded-lg font-extrabold transition cursor-pointer">🔄 월간 초기화</button>
-                    <button type="button" id="openBudgetBtn" class="text-[11px] bg-slate-100 hover:bg-slate-200 text-slate-700 px-2 py-0.5 rounded-lg font-extrabold transition cursor-pointer">⚙️ 예산설정</button>
+                <div id="adminBudgetControl" class="hidden flex flex-wrap items-center gap-1">
+                    <button type="button" id="openTotalSpentBtn" class="text-[11px] bg-emerald-600 hover:bg-emerald-700 text-white px-2.5 py-0.5 rounded-lg font-extrabold transition cursor-pointer shadow-2xs">💳 총액 입력</button>
+                    <button type="button" id="openBudgetBtn" class="text-[11px] bg-slate-100 hover:bg-slate-200 text-slate-700 px-2 py-0.5 rounded-lg font-extrabold transition cursor-pointer">⚙️ 예산</button>
+                    <button type="button" id="openResetMonthBtn" class="text-[11px] bg-rose-50 hover:bg-rose-100 text-rose-700 border border-rose-200/80 px-2 py-0.5 rounded-lg font-extrabold transition cursor-pointer">🔄 초기화</button>
                 </div>
             </div>
 
             <div class="my-2.5">
-                <div class="text-[11px] font-bold text-slate-400 mb-0.5" id="budgetDisplay">총 예산 700,000원</div>
+                <div class="text-[11px] font-bold text-slate-400 mb-0.5" id="budgetDisplay">총 예산 700,000원 · 사용 0원</div>
                 <div class="text-lg sm:text-xl font-black text-slate-900 tracking-tight" id="balanceDisplay">잔액 700,000원</div>
             </div>
 
@@ -428,7 +429,7 @@ button:disabled {
                 <span class="w-8 h-8 rounded-xl bg-indigo-50 text-indigo-700 flex items-center justify-center text-sm font-black no-print">📊</span>
                 <div>
                     <h3 class="text-base sm:text-lg font-black text-slate-900 tracking-tight" id="historyModalTitle">월별 구매 정산 목록</h3>
-                    <p class="text-[11px] font-medium text-slate-400">담당자 전용 · 결제완료된 항목이 월별 정산표로 자동 기록됩니다</p>
+                    <p class="text-[11px] font-medium text-slate-400">담당자 전용 · 결제 총액 내역과 주문완료 품목이 월별로 자동 정리됩니다</p>
                 </div>
             </div>
             <button type="button" id="closeHistoryXBtn" class="no-print w-8 h-8 rounded-full bg-slate-100 hover:bg-slate-200 text-slate-500 font-black text-xs flex items-center justify-center transition cursor-pointer">✕</button>
@@ -438,6 +439,9 @@ button:disabled {
         <div id="historyToolbar" class="no-print mt-3 mb-3 flex flex-wrap items-center justify-between gap-2">
             <select id="historyMonthSelect" class="flex-1 min-w-[200px] text-xs bg-slate-100 hover:bg-slate-200/70 rounded-xl px-3.5 py-2.5 font-extrabold text-slate-800 focus:outline-none cursor-pointer"></select>
             <div class="flex flex-wrap items-center gap-1.5 shrink-0">
+                <button type="button" id="historyAddPaymentBtn" class="text-[11px] bg-indigo-600 hover:bg-indigo-700 text-white border border-indigo-600 px-3 py-2 rounded-xl font-extrabold transition cursor-pointer shadow-xs">
+                    💳 총액 입력
+                </button>
                 <button type="button" id="exportExcelBtn" class="text-[11px] bg-emerald-600 hover:bg-emerald-700 text-white border border-emerald-600 px-3 py-2 rounded-xl font-extrabold transition cursor-pointer shadow-xs">
                     📥 엑셀 다운로드
                 </button>
@@ -468,16 +472,16 @@ button:disabled {
                 <div class="text-xs sm:text-sm font-black text-sky-900 mt-0.5 tabular-nums" id="histBalance">0원</div>
             </div>
             <div class="bg-indigo-50/70 border border-indigo-200/70 rounded-2xl p-2.5">
-                <div class="text-[10px] font-bold text-indigo-700">결제 건수</div>
+                <div class="text-[10px] font-bold text-indigo-700">주문완료 건수</div>
                 <div class="text-xs sm:text-sm font-black text-indigo-900 mt-0.5 tabular-nums" id="histItemCount">0건</div>
             </div>
         </div>
 
-        <!-- 분류별 지출 합계 요약 -->
+        <!-- 분류별 주문 건수 요약 -->
         <div id="historyCategoryBreakdown" class="flex flex-wrap gap-1.5 mb-3"></div>
 
-        <!-- 정산 목록 테이블 영역 -->
-        <div id="historyItemList" class="flex-1 overflow-auto custom-scroll border border-slate-200 rounded-2xl mb-4"></div>
+        <!-- 정산 목록 스크롤 영역 (결제 총액 내역 + 주문완료 품목 테이블) -->
+        <div id="historyItemList" class="flex-1 overflow-auto custom-scroll space-y-3 mb-4 pr-0.5"></div>
 
         <button type="button" id="closeHistoryBtn" class="no-print w-full bg-slate-900 hover:bg-slate-800 text-white py-3 rounded-2xl font-extrabold text-xs cursor-pointer transition">
             닫기
@@ -485,20 +489,80 @@ button:disabled {
     </div>
 </div>
 
-<!-- 금액 입력 모달 (담당자 전용) -->
-<div id="priceModal" class="fixed inset-0 bg-slate-900/50 backdrop-blur-xs z-50 flex items-center justify-center hidden p-4">
-    <div class="bg-white rounded-3xl p-6 max-w-sm w-full shadow-2xl">
+<!-- 결제 총액 입력 · 관리 모달 (담당자 전용 — 일괄 결제 및 마이너스 할인/환불 지원) -->
+<div id="totalSpentModal" class="fixed inset-0 bg-slate-900/50 backdrop-blur-xs z-50 flex items-center justify-center hidden p-4">
+    <div class="bg-white rounded-3xl p-5 sm:p-6 max-w-md w-full shadow-2xl max-h-[90vh] flex flex-col">
         <div class="flex items-center justify-between gap-2 mb-1">
-            <h3 class="text-base font-black text-slate-900">💰 결제 금액 입력</h3>
-            <span class="text-[10px] font-extrabold bg-slate-100 text-slate-500 px-2 py-0.5 rounded-md">담당자 전용</span>
+            <div class="flex items-center gap-2">
+                <span class="w-7 h-7 rounded-xl bg-emerald-50 text-emerald-700 flex items-center justify-center text-sm font-black">💳</span>
+                <h3 class="text-base font-black text-slate-900 tracking-tight">결제 총액 입력 · 관리</h3>
+            </div>
+            <button type="button" id="closeTotalSpentXBtn" class="w-7 h-7 rounded-full bg-slate-100 hover:bg-slate-200 text-slate-500 font-black text-xs flex items-center justify-center transition cursor-pointer">✕</button>
         </div>
-        <p id="priceModalTargetName" class="text-xs font-extrabold text-teal-700 mb-1 truncate"></p>
-        <p class="text-[11px] font-medium text-slate-400 mb-3">입력한 금액은 일반 직원에게 노출되지 않으며, 담당자 화면과 구매 정산 목록에만 표시됩니다.</p>
-        <input type="number" id="priceInputModal" min="0" placeholder="예: 15000 (0 입력 시 금액 초기화)" class="w-full text-sm px-4 py-3 toss-input mb-4 font-bold tabular-nums">
-        <div class="flex space-x-2">
-            <button type="button" id="closePriceBtn" class="flex-1 bg-slate-100 hover:bg-slate-200 text-slate-700 py-3 rounded-2xl font-extrabold text-xs cursor-pointer">취소</button>
-            <button type="button" id="savePriceBtn" class="flex-1 dadam-mint-btn text-white py-3 rounded-2xl font-extrabold text-xs cursor-pointer">금액 저장</button>
+        <p class="text-[11px] font-medium text-slate-400 mb-3">품목 단가 대신 결제 총액을 한 번에 입력하세요. 일반 직원에게는 사용률(%)만 표시됩니다.</p>
+
+        <!-- 실시간 예산·사용액 요약 -->
+        <div class="grid grid-cols-3 gap-2 mb-3.5">
+            <div class="bg-slate-50 border border-slate-100 rounded-2xl p-2.5 text-center">
+                <div class="text-[10px] font-bold text-slate-400">총 예산</div>
+                <div class="text-xs font-black text-slate-800 mt-0.5 tabular-nums" id="tsModalBudget">0원</div>
+            </div>
+            <div class="bg-emerald-50/70 border border-emerald-100 rounded-2xl p-2.5 text-center">
+                <div class="text-[10px] font-bold text-emerald-700">누적 결제 총액</div>
+                <div class="text-xs font-black text-emerald-800 mt-0.5 tabular-nums" id="tsModalSpent">0원</div>
+            </div>
+            <div class="bg-sky-50/70 border border-sky-100 rounded-2xl p-2.5 text-center">
+                <div class="text-[10px] font-bold text-sky-700">남은 잔액</div>
+                <div class="text-xs font-black text-sky-900 mt-0.5 tabular-nums" id="tsModalBalance">0원</div>
+            </div>
         </div>
+
+        <!-- 입력 모드 전환 탭 -->
+        <div class="grid grid-cols-2 gap-1.5 bg-slate-100 p-1 rounded-xl mb-3.5">
+            <button type="button" id="tsTabAddBtn" class="py-2 rounded-lg text-xs font-black bg-white text-slate-900 shadow-2xs transition cursor-pointer">➕ 결제 · 할인 추가</button>
+            <button type="button" id="tsTabDirectBtn" class="py-2 rounded-lg text-xs font-extrabold text-slate-500 hover:text-slate-800 transition cursor-pointer">✏️ 총액 직접 덮어쓰기</button>
+        </div>
+
+        <!-- 탭 1: 결제 총액 추가 / 카드할인·환불(-) 차감 -->
+        <div id="tsTabAddPanel" class="space-y-2.5 mb-3.5">
+            <div class="flex items-center gap-1.5">
+                <button type="button" id="tsSignPlusBtn" class="flex-1 py-1.5 rounded-xl text-[11px] font-extrabold bg-emerald-600 text-white transition cursor-pointer">➕ 결제 금액 (+)</button>
+                <button type="button" id="tsSignMinusBtn" class="flex-1 py-1.5 rounded-xl text-[11px] font-extrabold bg-slate-100 text-slate-600 hover:bg-rose-50 hover:text-rose-700 transition cursor-pointer">➖ 할인 · 환불 (-)</button>
+            </div>
+            <div class="grid grid-cols-12 gap-2">
+                <div class="col-span-5">
+                    <input type="number" id="paymentAmountInput" placeholder="예: 85000 또는 -3000" class="w-full text-xs px-3 py-2.5 toss-input font-black text-slate-900 tabular-nums">
+                </div>
+                <div class="col-span-7">
+                    <input type="text" id="paymentMemoInput" placeholder="메모 (예: 화요일 쿠팡 일괄결제, 카드할인)" class="w-full text-xs px-3 py-2.5 toss-input font-semibold text-slate-800">
+                </div>
+            </div>
+            <button type="button" id="addPaymentBtn" class="w-full dadam-mint-btn text-white py-2.5 rounded-xl font-black text-xs cursor-pointer shadow-sm transition">
+                + 결제 총액 반영하기
+            </button>
+        </div>
+
+        <!-- 탭 2: 이번 달 총 결제액 직접 덮어쓰기 -->
+        <div id="tsTabDirectPanel" class="hidden space-y-2.5 mb-3.5">
+            <p class="text-[11px] font-semibold text-slate-500 leading-relaxed">
+                카드 명세서 합계 등 이번 달 실제 총 결제액을 숫자 하나로 바로 맞춥니다. (기존 건별 기록은 입력한 총액 1건으로 통합됩니다)
+            </p>
+            <input type="number" id="directTotalSpentInput" placeholder="이번 달 총 결제액 입력 (예: 187330)" class="w-full text-sm px-4 py-3 toss-input font-black text-slate-900 tabular-nums">
+            <button type="button" id="saveDirectTotalBtn" class="w-full dadam-mint-btn text-white py-2.5 rounded-xl font-black text-xs cursor-pointer shadow-sm transition">
+                ✅ 이 총액으로 바로 반영하기
+            </button>
+        </div>
+
+        <!-- 등록된 결제 총액 내역 리스트 -->
+        <div class="flex items-center justify-between mb-1.5">
+            <span class="text-[11px] font-extrabold text-slate-600">이번 달 결제 총액 내역</span>
+            <span class="text-[10px] font-bold text-slate-400" id="tsPaymentCountBadge">0건</span>
+        </div>
+        <div id="tsPaymentList" class="flex-1 overflow-y-auto custom-scroll space-y-1.5 border border-slate-200/80 rounded-2xl p-2.5 bg-slate-50/70 min-h-[100px] max-h-[210px] mb-4"></div>
+
+        <button type="button" id="closeTotalSpentBtn" class="w-full bg-slate-900 hover:bg-slate-800 text-white py-3 rounded-2xl font-extrabold text-xs cursor-pointer transition">
+            닫기
+        </button>
     </div>
 </div>
 
@@ -621,6 +685,7 @@ function formatYearMonthLabel(ym) {
 var state = {
     orders: [],
     presets: [],
+    payments: [],
     archives: [],
     totalBudget: 700000,
     notice: "먹고 싶은 간식이나 필요한 비품을 등록해 주세요.",
@@ -634,6 +699,22 @@ var activeOrderId = null;
 var isBudgetExhausted = false;
 var deleteArchiveConfirmMonth = null;
 var currentViewedSettlement = null;
+var tsSignMode = "plus";
+
+// 기존 품목별 단가 입력분 합계 (과거 데이터 호환용)
+function getLegacyItemSpent() {
+    return (state.orders || []).reduce(function(sum, item) {
+        return sum + (Number(item.price) || 0);
+    }, 0);
+}
+
+// 이번 달 누적 결제 총액 계산 (총액 결제 내역 + 기존 개별 입력분 호환)
+function getTotalSpent() {
+    var paymentSum = (state.payments || []).reduce(function(sum, p) {
+        return sum + (Number(p.amount) || 0);
+    }, 0);
+    return paymentSum + getLegacyItemSpent();
+}
 
 // 커스텀 토스트 메시지 (alert 대체)
 function showToast(msg) {
@@ -689,6 +770,7 @@ function loadLocal() {
             if (p && typeof p === "object") {
                 if (Array.isArray(p.orders)) state.orders = p.orders;
                 if (Array.isArray(p.presets)) state.presets = p.presets;
+                if (Array.isArray(p.payments)) state.payments = p.payments;
                 if (Array.isArray(p.archives)) state.archives = p.archives;
                 if (p.totalBudget !== undefined) state.totalBudget = Number(p.totalBudget);
                 if (p.notice) state.notice = p.notice;
@@ -745,6 +827,7 @@ function pullFromCloud() {
                 state = remote;
                 if (!Array.isArray(state.orders)) state.orders = [];
                 if (!Array.isArray(state.presets)) state.presets = [];
+                if (!Array.isArray(state.payments)) state.payments = [];
                 if (!Array.isArray(state.archives)) state.archives = [];
                 if (!state.pwdToken) state.pwdToken = DEFAULT_TOKEN;
                 if (!state.billingMonth) state.billingMonth = getCurrentYearMonth();
@@ -938,11 +1021,11 @@ function renderAll() {
     }
 
     var total = (state.totalBudget !== undefined && state.totalBudget !== null) ? Number(state.totalBudget) : 700000;
-    var spent = state.orders.reduce(function(sum, item) { return sum + (Number(item.price) || 0); }, 0);
+    var spent = getTotalSpent();
     var balance = total - spent;
     var pct = total > 0 ? Math.max(0, Math.min(100, Math.round((balance / total) * 100))) : 0;
 
-    document.getElementById("budgetDisplay").innerText = "총 예산 " + total.toLocaleString() + "원 (" + pct + "% 남음)";
+    document.getElementById("budgetDisplay").innerText = "총 예산 " + total.toLocaleString() + "원 · 사용 " + spent.toLocaleString() + "원 (" + pct + "% 남음)";
     document.getElementById("balanceDisplay").innerText = "잔액 " + balance.toLocaleString() + "원";
     document.getElementById("budgetProgressBar").style.width = pct + "%";
     updateBudgetColors(balance, pct);
@@ -974,7 +1057,6 @@ function renderAll() {
 
     list.forEach(function(o) {
         var isCompleted = isOrderCompleted(o);
-        var hasPrice = Number(o.price) > 0;
         var visual = getCategoryVisual(o.category);
         var displayDateTime = (o.date && o.date.indexOf(":") !== -1) ? o.date : formatDateTime(o.id);
 
@@ -1023,7 +1105,7 @@ function renderAll() {
         leftWrap.appendChild(iconBox);
         leftWrap.appendChild(infoWrap);
 
-        // 우측: 상태 배지 + 담당자 전용 결제 금액 & 액션 버튼 (일반 직원에게는 금액 절대 미노출)
+        // 우측: 상태 배지 + 담당자 전용 원클릭 액션 버튼 (품목별 단가 입력 없이 총액 관리 방식)
         var rightWrap = document.createElement("div");
         rightWrap.className = "flex flex-wrap items-center gap-1.5 shrink-0 ml-auto";
 
@@ -1040,27 +1122,7 @@ function renderAll() {
         }
         rightWrap.appendChild(statusBadge);
 
-        // 담당자 로그인 상태에서만 결제 금액 확인/입력 및 관리 버튼 노출
         if (isAdmin) {
-            var priceBtn = document.createElement("button");
-            priceBtn.type = "button";
-            if (hasPrice) {
-                priceBtn.title = "클릭하여 결제 금액 수정 (담당자 전용)";
-                priceBtn.className = "text-[11px] px-2.5 py-1 rounded-lg font-black bg-emerald-50 hover:bg-emerald-100 text-emerald-800 border border-emerald-300/90 cursor-pointer whitespace-nowrap tabular-nums transition";
-                priceBtn.innerText = "💳 " + Number(o.price).toLocaleString() + "원";
-            } else {
-                priceBtn.title = "결제 금액 입력 (담당자 전용)";
-                priceBtn.className = "text-[11px] px-2.5 py-1 rounded-lg font-extrabold bg-amber-50 hover:bg-amber-100 text-amber-800 border border-amber-200 cursor-pointer whitespace-nowrap transition";
-                priceBtn.innerText = "💰 금액입력";
-            }
-            priceBtn.onclick = function() {
-                activeOrderId = o.id;
-                document.getElementById("priceModalTargetName").innerText = "품목: " + o.name;
-                document.getElementById("priceInputModal").value = o.price > 0 ? o.price : "";
-                document.getElementById("priceModal").classList.remove("hidden");
-                document.getElementById("priceInputModal").focus();
-            };
-
             var orderBtn = document.createElement("button");
             orderBtn.type = "button";
             if (isCompleted) {
@@ -1105,7 +1167,6 @@ function renderAll() {
                 showToast("삭제되었습니다.");
             };
 
-            rightWrap.appendChild(priceBtn);
             rightWrap.appendChild(orderBtn);
             rightWrap.appendChild(memoBtn);
             rightWrap.appendChild(delBtn);
@@ -1257,10 +1318,10 @@ function openResetMonthModal() {
     var archiveMonth = state.billingMonth || getCurrentYearMonth();
     var paidOrders = state.orders.filter(function(item) { return isOrderCompleted(item); });
     var pendingOrders = state.orders.filter(function(item) { return !isOrderCompleted(item); });
-    var spent = paidOrders.reduce(function(sum, item) { return sum + (Number(item.price) || 0); }, 0);
+    var spent = getTotalSpent();
 
     document.getElementById("resetTargetMonthBadge").innerText = formatMonthLabel(getCurrentYearMonth()) + " 시작";
-    document.getElementById("resetArchiveNotice").innerHTML = "결제완료된 품목·링크·금액은 <strong>" + formatYearMonthLabel(archiveMonth) + " 구매 정산 목록</strong>에 자동 보관됩니다.";
+    document.getElementById("resetArchiveNotice").innerHTML = "주문완료 품목과 결제 총액 내역은 <strong>" + formatYearMonthLabel(archiveMonth) + " 구매 정산 목록</strong>에 자동 보관됩니다.";
     document.getElementById("resetSummarySpent").innerText = spent.toLocaleString() + "원";
     document.getElementById("resetSummaryPaid").innerText = paidOrders.length + "건";
     document.getElementById("resetSummaryPending").innerText = pendingOrders.length + "건";
@@ -1287,9 +1348,28 @@ document.getElementById("confirmResetMonthBtn").onclick = function() {
     var mode = selected ? selected.value : "paid_only";
     var archiveMonth = state.billingMonth || getCurrentYearMonth();
 
-    // 결제완료 항목을 월별 구매 정산 목록(archives)에 자동 보관
+    // 주문완료 품목 및 결제 총액 내역을 월별 구매 정산 목록(archives)에 자동 보관
     var paidOrders = state.orders.filter(function(item) { return isOrderCompleted(item); });
-    if (paidOrders.length > 0) {
+    var currentPayments = Array.isArray(state.payments) ? state.payments.map(function(p) {
+        return {
+            id: p.id,
+            date: p.date || formatDateTime(p.id),
+            memo: p.memo || "일괄 결제",
+            amount: Number(p.amount) || 0
+        };
+    }) : [];
+    var legacySpent = getLegacyItemSpent();
+    if (legacySpent !== 0) {
+        currentPayments.push({
+            id: Date.now() + 1,
+            date: formatMonthLabel(archiveMonth),
+            memo: "기존 개별 단가 입력분 합계",
+            amount: legacySpent
+        });
+    }
+    var totalSpentToArchive = currentPayments.reduce(function(s, p) { return s + (Number(p.amount) || 0); }, 0);
+
+    if (paidOrders.length > 0 || currentPayments.length > 0) {
         if (!Array.isArray(state.archives)) state.archives = [];
         var existing = state.archives.find(function(a) { return a.month === archiveMonth; });
         var clonedItems = paidOrders.map(function(item) {
@@ -1312,15 +1392,21 @@ document.getElementById("confirmResetMonthBtn").onclick = function() {
             clonedItems.forEach(function(it) {
                 if (!existingIds[it.id]) existing.items.push(it);
             });
+            if (!Array.isArray(existing.payments)) existing.payments = [];
+            var existingPayIds = {};
+            existing.payments.forEach(function(p) { existingPayIds[p.id] = true; });
+            currentPayments.forEach(function(p) {
+                if (!existingPayIds[p.id]) existing.payments.push(p);
+            });
             existing.totalBudget = Number(state.totalBudget) || 0;
-            existing.spent = existing.items.reduce(function(s, x) { return s + (Number(x.price) || 0); }, 0);
+            existing.spent = existing.payments.reduce(function(s, p) { return s + (Number(p.amount) || 0); }, 0);
             existing.archivedAt = Date.now();
         } else {
-            var spentSum = clonedItems.reduce(function(s, x) { return s + (Number(x.price) || 0); }, 0);
             state.archives.unshift({
                 month: archiveMonth,
                 totalBudget: Number(state.totalBudget) || 0,
-                spent: spentSum,
+                spent: totalSpentToArchive,
+                payments: currentPayments,
                 items: clonedItems,
                 archivedAt: Date.now()
             });
@@ -1331,7 +1417,8 @@ document.getElementById("confirmResetMonthBtn").onclick = function() {
         if (state.archives.length > 24) state.archives = state.archives.slice(0, 24);
     }
 
-    // 선택한 방식에 따라 현재 목록 정리
+    // 선택한 방식에 따라 현재 목록 및 결제 총액 내역 초기화
+    state.payments = [];
     if (mode === "all") {
         state.orders = [];
     } else {
@@ -1345,7 +1432,7 @@ document.getElementById("confirmResetMonthBtn").onclick = function() {
 
     var msg = mode === "all"
         ? "🔄 " + formatMonthLabel(state.billingMonth) + " 전체 초기화 완료!"
-        : "🔄 결제완료 내역을 보관하고 미발주 건을 이월했습니다!";
+        : "🔄 결제완료 내역·총액을 보관하고 미발주 건을 이월했습니다!";
     showToast(msg);
 };
 
@@ -1354,7 +1441,7 @@ function getSettlementDatasets() {
     if (!Array.isArray(state.archives)) state.archives = [];
     var datasets = [];
 
-    // 1. 현재 진행 중인 달의 결제완료 항목을 실시간 정산 데이터로 포함
+    // 1. 현재 진행 중인 달의 주문완료 항목 + 결제 총액 내역을 실시간 정산 데이터로 포함
     var liveMonth = state.billingMonth || getCurrentYearMonth();
     var livePaidItems = state.orders.filter(function(item) { return isOrderCompleted(item); }).map(function(item) {
         return {
@@ -1369,8 +1456,27 @@ function getSettlementDatasets() {
             date: item.date || formatDateTime(item.id)
         };
     });
+    var livePayments = Array.isArray(state.payments) ? state.payments.map(function(p) {
+        return {
+            id: p.id,
+            date: p.date || formatDateTime(p.id),
+            memo: p.memo || "일괄 결제",
+            amount: Number(p.amount) || 0,
+            isLegacy: false
+        };
+    }) : [];
+    var liveLegacySpent = getLegacyItemSpent();
+    if (liveLegacySpent !== 0) {
+        livePayments.push({
+            id: "legacy_live",
+            date: formatMonthLabel(liveMonth),
+            memo: "기존 개별 단가 입력분 합계",
+            amount: liveLegacySpent,
+            isLegacy: true
+        });
+    }
     var liveBudget = (state.totalBudget !== undefined && state.totalBudget !== null) ? Number(state.totalBudget) : 700000;
-    var liveSpent = livePaidItems.reduce(function(s, x) { return s + (Number(x.price) || 0); }, 0);
+    var liveSpent = getTotalSpent();
 
     datasets.push({
         key: "LIVE_" + liveMonth,
@@ -1380,13 +1486,30 @@ function getSettlementDatasets() {
         title: formatYearMonthLabel(liveMonth) + " 구매 정산 목록 (진행 중)",
         totalBudget: liveBudget,
         spent: liveSpent,
+        payments: livePayments,
         items: livePaidItems
     });
 
     // 2. 월간 초기화로 보관된 과거 월별 정산 데이터 추가
     state.archives.forEach(function(arc) {
         var arcItems = Array.isArray(arc.items) ? arc.items : [];
-        var arcSpent = Number(arc.spent) || arcItems.reduce(function(s, x) { return s + (Number(x.price) || 0); }, 0);
+        var arcPayments = Array.isArray(arc.payments) ? arc.payments : [];
+        var arcSpent = (arc.spent !== undefined && arc.spent !== null)
+            ? Number(arc.spent)
+            : (arcPayments.length > 0
+                ? arcPayments.reduce(function(s, p) { return s + (Number(p.amount) || 0); }, 0)
+                : arcItems.reduce(function(s, x) { return s + (Number(x.price) || 0); }, 0));
+
+        if (arcPayments.length === 0 && arcSpent !== 0) {
+            arcPayments = [{
+                id: "legacy_arc_" + arc.month,
+                date: formatMonthLabel(arc.month),
+                memo: "월간 총 결제액",
+                amount: arcSpent,
+                isLegacy: true
+            }];
+        }
+
         datasets.push({
             key: "ARC_" + arc.month,
             month: arc.month,
@@ -1395,6 +1518,7 @@ function getSettlementDatasets() {
             title: formatYearMonthLabel(arc.month) + " 구매 정산 목록",
             totalBudget: Number(arc.totalBudget) || 0,
             spent: arcSpent,
+            payments: arcPayments,
             items: arcItems
         });
     });
@@ -1408,6 +1532,7 @@ function renderHistoryModal(selectedKey) {
     var catBreakEl = document.getElementById("historyCategoryBreakdown");
     var listEl = document.getElementById("historyItemList");
     var delBtn = document.getElementById("deleteArchiveBtn");
+    var addPayShortcutBtn = document.getElementById("historyAddPaymentBtn");
     var titleEl = document.getElementById("historyModalTitle");
 
     deleteArchiveConfirmMonth = null;
@@ -1439,8 +1564,13 @@ function renderHistoryModal(selectedKey) {
         if (record.isLive) delBtn.classList.add("hidden");
         else delBtn.classList.remove("hidden");
     }
+    if (addPayShortcutBtn) {
+        if (record.isLive) addPayShortcutBtn.classList.remove("hidden");
+        else addPayShortcutBtn.classList.add("hidden");
+    }
 
     var items = record.items || [];
+    var payments = record.payments || [];
     var balance = record.totalBudget - record.spent;
 
     document.getElementById("histTotalBudget").innerText = record.totalBudget.toLocaleString() + "원";
@@ -1448,84 +1578,124 @@ function renderHistoryModal(selectedKey) {
     document.getElementById("histBalance").innerText = balance.toLocaleString() + "원";
     document.getElementById("histItemCount").innerText = items.length + "건";
 
-    // 분류별 지출 합계 칩 생성
+    // 분류별 주문 건수 칩 생성 (단가 0원 노출 제거)
     catBreakEl.innerHTML = "";
     if (items.length > 0) {
-        var catMap = {};
+        var catCountMap = {};
         items.forEach(function(it) {
             var c = it.category || "기타";
-            catMap[c] = (catMap[c] || 0) + (Number(it.price) || 0);
+            catCountMap[c] = (catCountMap[c] || 0) + 1;
         });
-        Object.keys(catMap).forEach(function(cat) {
+        Object.keys(catCountMap).forEach(function(cat) {
             var visual = getCategoryVisual(cat);
             var chip = document.createElement("span");
             chip.className = "inline-flex items-center gap-1 text-[11px] font-extrabold px-2.5 py-1 rounded-full bg-slate-100 text-slate-700 border border-slate-200/80";
-            chip.innerHTML = '<span>' + visual.emoji + '</span><span>' + cat + '</span><span class="text-slate-900 tabular-nums">' + catMap[cat].toLocaleString() + '원</span>';
+            chip.innerHTML = '<span>' + visual.emoji + '</span><span>' + cat + '</span><span class="text-slate-900 tabular-nums">' + catCountMap[cat] + '건</span>';
             catBreakEl.appendChild(chip);
         });
     }
 
-    // 정산 테이블 렌더링
     listEl.innerHTML = "";
+
+    // 섹션 1: 결제 총액 내역 카드
+    var paySection = document.createElement("div");
+    paySection.className = "border border-slate-200 rounded-2xl overflow-hidden bg-white";
+
+    var payHeader = document.createElement("div");
+    payHeader.className = "bg-emerald-50/70 px-3.5 py-2.5 border-b border-emerald-100 flex items-center justify-between gap-2";
+    payHeader.innerHTML = '<div class="text-xs font-black text-emerald-900 flex items-center gap-1.5"><span>💳</span><span>결제 총액 내역</span><span class="text-[10px] font-extrabold bg-white/90 text-emerald-700 px-2 py-0.5 rounded-full">' + payments.length + '건</span></div>'
+        + '<div class="text-xs font-black text-emerald-800 tabular-nums">합계 ' + record.spent.toLocaleString() + '원</div>';
+    paySection.appendChild(payHeader);
+
+    if (payments.length === 0) {
+        var emptyPay = document.createElement("div");
+        emptyPay.className = "px-4 py-4 text-center text-[11px] font-bold text-slate-400";
+        emptyPay.innerText = "등록된 결제 총액 내역이 없습니다. 상단 '💳 총액 입력' 버튼으로 결제 총액이나 카드할인(-)을 기록해 보세요.";
+        paySection.appendChild(emptyPay);
+    } else {
+        var payList = document.createElement("div");
+        payList.className = "divide-y divide-slate-100";
+        payments.forEach(function(p) {
+            var amt = Number(p.amount) || 0;
+            var isNeg = amt < 0;
+            var pRow = document.createElement("div");
+            pRow.className = "px-3.5 py-2 flex items-center justify-between gap-2 text-xs";
+            pRow.innerHTML = '<div class="flex items-center gap-2 min-w-0">'
+                + '<span class="text-[11px] font-semibold text-slate-400 tabular-nums whitespace-nowrap">' + (p.date || "-") + '</span>'
+                + '<span class="font-extrabold text-slate-800 truncate">' + (p.memo || "일괄 결제") + '</span>'
+                + '</div>'
+                + '<span class="font-black tabular-nums whitespace-nowrap ' + (isNeg ? 'text-rose-600' : 'text-slate-900') + '">'
+                + (isNeg ? "" : "+") + amt.toLocaleString() + '원</span>';
+            payList.appendChild(pRow);
+        });
+        paySection.appendChild(payList);
+    }
+    listEl.appendChild(paySection);
+
+    // 섹션 2: 주문·결제완료 품목 목록 테이블 (어색한 0원 열 제거)
+    var itemSection = document.createElement("div");
+    itemSection.className = "border border-slate-200 rounded-2xl overflow-hidden bg-white";
+
+    var itemHeader = document.createElement("div");
+    itemHeader.className = "bg-slate-50 px-3.5 py-2.5 border-b border-slate-200 flex items-center justify-between gap-2";
+    itemHeader.innerHTML = '<div class="text-xs font-black text-slate-800 flex items-center gap-1.5"><span>📦</span><span>주문 · 결제완료 품목 목록</span></div>'
+        + '<span class="text-[11px] font-extrabold text-slate-500 tabular-nums">총 ' + items.length + '건</span>';
+    itemSection.appendChild(itemHeader);
+
     if (items.length === 0) {
-        listEl.innerHTML = '<div class="py-12 px-4 text-center bg-slate-50/70 space-y-1.5">'
-            + '<div class="text-2xl">🧾</div>'
-            + '<div class="text-xs font-black text-slate-700">결제완료된 구매 내역이 없습니다</div>'
-            + '<p class="text-[11px] font-medium text-slate-400">품목에 결제 금액을 입력하면 정산 목록에 자동으로 집계됩니다.</p>'
-            + '</div>';
-        return;
+        var emptyItems = document.createElement("div");
+        emptyItems.className = "py-10 px-4 text-center bg-slate-50/40 space-y-1";
+        emptyItems.innerHTML = '<div class="text-2xl">🧾</div>'
+            + '<div class="text-xs font-black text-slate-700">주문완료 처리된 품목이 없습니다</div>'
+            + '<p class="text-[11px] font-medium text-slate-400">신청 목록에서 \'✅ 주문완료\'를 누르면 이곳에 자동 기록됩니다.</p>';
+        itemSection.appendChild(emptyItems);
+    } else {
+        var tableWrap = document.createElement("div");
+        tableWrap.className = "overflow-x-auto";
+
+        var table = document.createElement("table");
+        table.className = "w-full text-left border-collapse min-w-[540px]";
+
+        var thead = document.createElement("thead");
+        thead.className = "bg-slate-100/80 border-b border-slate-200";
+        thead.innerHTML = '<tr class="text-[11px] font-extrabold text-slate-600">'
+            + '<th class="py-2.5 px-3 text-center w-10">No</th>'
+            + '<th class="py-2.5 px-3 w-28">날짜</th>'
+            + '<th class="py-2.5 px-3 w-28">분류</th>'
+            + '<th class="py-2.5 px-3">품목명 / 구매 링크</th>'
+            + '<th class="py-2.5 px-3 w-24 text-right">신청자</th>'
+            + '</tr>';
+        table.appendChild(thead);
+
+        var tbody = document.createElement("tbody");
+        tbody.className = "divide-y divide-slate-100 text-xs";
+
+        items.forEach(function(item, idx) {
+            var tr = document.createElement("tr");
+            tr.className = "hover:bg-slate-50/80 transition";
+
+            var linkTag = (item.link && item.link.indexOf("http") === 0)
+                ? '<a href="' + item.link + '" target="_blank" rel="noopener noreferrer" class="no-print inline-flex items-center ml-1.5 text-[10px] font-extrabold text-teal-700 bg-teal-50 hover:bg-teal-100 px-1.5 py-0.5 rounded transition">링크 ↗</a>'
+                : '';
+
+            var memoLine = item.adminMemo
+                ? '<div class="text-[10px] font-semibold text-slate-400 mt-0.5">비고: ' + item.adminMemo + '</div>'
+                : '';
+
+            tr.innerHTML = '<td class="py-2.5 px-3 text-center font-bold text-slate-400 tabular-nums">' + (idx + 1) + '</td>'
+                + '<td class="py-2.5 px-3 font-semibold text-slate-500 whitespace-nowrap tabular-nums">' + (item.date || "-") + '</td>'
+                + '<td class="py-2.5 px-3"><span class="text-[10px] font-extrabold text-slate-600 bg-slate-100 px-2 py-0.5 rounded whitespace-nowrap">' + (item.category || "-") + '</span></td>'
+                + '<td class="py-2.5 px-3 font-extrabold text-slate-900 break-words">' + item.name + linkTag + memoLine + '</td>'
+                + '<td class="py-2.5 px-3 text-right font-semibold text-slate-600 whitespace-nowrap">' + (item.author || "익명") + '</td>';
+
+            tbody.appendChild(tr);
+        });
+        table.appendChild(tbody);
+        tableWrap.appendChild(table);
+        itemSection.appendChild(tableWrap);
     }
 
-    var table = document.createElement("table");
-    table.className = "w-full text-left border-collapse min-w-[600px]";
-
-    var thead = document.createElement("thead");
-    thead.className = "bg-slate-100/90 sticky top-0 z-10 border-b border-slate-200";
-    thead.innerHTML = '<tr class="text-[11px] font-extrabold text-slate-600">'
-        + '<th class="py-2.5 px-3 text-center w-10">No</th>'
-        + '<th class="py-2.5 px-3 w-28">날짜</th>'
-        + '<th class="py-2.5 px-3 w-28">분류</th>'
-        + '<th class="py-2.5 px-3">품목명 / 구매 링크</th>'
-        + '<th class="py-2.5 px-3 w-20">신청자</th>'
-        + '<th class="py-2.5 px-3 text-right w-28">결제 금액</th>'
-        + '</tr>';
-    table.appendChild(thead);
-
-    var tbody = document.createElement("tbody");
-    tbody.className = "divide-y divide-slate-100 text-xs";
-
-    items.forEach(function(item, idx) {
-        var tr = document.createElement("tr");
-        tr.className = "hover:bg-slate-50/80 transition";
-
-        var linkTag = (item.link && item.link.indexOf("http") === 0)
-            ? '<a href="' + item.link + '" target="_blank" rel="noopener noreferrer" class="no-print inline-flex items-center ml-1.5 text-[10px] font-extrabold text-teal-700 bg-teal-50 hover:bg-teal-100 px-1.5 py-0.5 rounded transition">링크 ↗</a>'
-            : '';
-
-        var memoLine = item.adminMemo
-            ? '<div class="text-[10px] font-semibold text-slate-400 mt-0.5">비고: ' + item.adminMemo + '</div>'
-            : '';
-
-        tr.innerHTML = '<td class="py-2.5 px-3 text-center font-bold text-slate-400 tabular-nums">' + (idx + 1) + '</td>'
-            + '<td class="py-2.5 px-3 font-semibold text-slate-500 whitespace-nowrap tabular-nums">' + (item.date || "-") + '</td>'
-            + '<td class="py-2.5 px-3"><span class="text-[10px] font-extrabold text-slate-600 bg-slate-100 px-2 py-0.5 rounded whitespace-nowrap">' + (item.category || "-") + '</span></td>'
-            + '<td class="py-2.5 px-3 font-extrabold text-slate-900 break-words">' + item.name + linkTag + memoLine + '</td>'
-            + '<td class="py-2.5 px-3 font-semibold text-slate-600 whitespace-nowrap">' + (item.author || "익명") + '</td>'
-            + '<td class="py-2.5 px-3 text-right font-black text-slate-900 whitespace-nowrap tabular-nums">' + (Number(item.price) || 0).toLocaleString() + '원</td>';
-
-        tbody.appendChild(tr);
-    });
-    table.appendChild(tbody);
-
-    var tfoot = document.createElement("tfoot");
-    tfoot.className = "bg-slate-50 border-t-2 border-slate-200 sticky bottom-0";
-    tfoot.innerHTML = '<tr class="text-xs font-black text-slate-900">'
-        + '<td colspan="5" class="py-3 px-3 text-right">총 결제 합계 (' + items.length + '건)</td>'
-        + '<td class="py-3 px-3 text-right text-emerald-700 tabular-nums">' + record.spent.toLocaleString() + '원</td>'
-        + '</tr>';
-    table.appendChild(tfoot);
-
-    listEl.appendChild(table);
+    listEl.appendChild(itemSection);
 }
 
 var historyModalEl = document.getElementById("historyModal");
@@ -1533,6 +1703,10 @@ document.getElementById("historyBtn").onclick = function() {
     if (!isAdmin) return;
     renderHistoryModal();
     historyModalEl.classList.remove("hidden");
+};
+document.getElementById("historyAddPaymentBtn").onclick = function() {
+    historyModalEl.classList.add("hidden");
+    openTotalSpentModal("add");
 };
 document.getElementById("closeHistoryBtn").onclick = function() {
     historyModalEl.classList.add("hidden");
@@ -1547,10 +1721,10 @@ document.getElementById("historyMonthSelect").onchange = function(e) {
     renderHistoryModal(e.target.value);
 };
 
-// 정산 목록 클립보드 복사 (엑셀·메일·메신저 붙여넣기 지원)
+// 정산 목록 클립보드 복사 (결제 총액 내역 + 주문완료 품목 목록)
 document.getElementById("copyHistoryBtn").onclick = function() {
-    if (!currentViewedSettlement || !currentViewedSettlement.items || currentViewedSettlement.items.length === 0) {
-        showToast("복사할 결제 내역이 없습니다.");
+    if (!currentViewedSettlement || ((currentViewedSettlement.items || []).length === 0 && (currentViewedSettlement.payments || []).length === 0)) {
+        showToast("복사할 정산 내역이 없습니다.");
         return;
     }
     var rec = currentViewedSettlement;
@@ -1558,20 +1732,27 @@ document.getElementById("copyHistoryBtn").onclick = function() {
         "[" + rec.title + "]",
         "총 예산: " + rec.totalBudget.toLocaleString() + "원 / 총 결제액: " + rec.spent.toLocaleString() + "원 / 잔액: " + (rec.totalBudget - rec.spent).toLocaleString() + "원",
         "",
-        "No\t날짜\t분류\t품목명\t신청자\t결제금액\t구매링크"
+        "[결제 총액 내역]",
+        "날짜\t내용\t결제금액"
     ];
-    rec.items.forEach(function(it, idx) {
+    (rec.payments || []).forEach(function(p) {
+        lines.push((p.date || "") + "\t" + (p.memo || "일괄 결제") + "\t" + (Number(p.amount) || 0));
+    });
+    lines.push("\t총 결제 합계\t" + rec.spent);
+    lines.push("");
+    lines.push("[주문·결제완료 품목 목록 (" + (rec.items || []).length + "건)]");
+    lines.push("No\t날짜\t분류\t품목명\t신청자\t구매링크\t비고");
+    (rec.items || []).forEach(function(it, idx) {
         lines.push(
             (idx + 1) + "\t"
             + (it.date || "") + "\t"
             + (it.category || "") + "\t"
             + (it.name || "") + "\t"
             + (it.author || "익명") + "\t"
-            + (Number(it.price) || 0) + "\t"
-            + (it.link || "")
+            + (it.link || "") + "\t"
+            + (it.adminMemo || "")
         );
     });
-    lines.push("\t\t\t\t합계\t" + rec.spent);
 
     var ta = document.createElement("textarea");
     ta.value = lines.join("\n");
@@ -1590,8 +1771,8 @@ document.getElementById("copyHistoryBtn").onclick = function() {
 
 // 선택한 월의 구매 정산 목록을 엑셀(.xlsx) 파일로 다운로드 (오프라인/로드 실패 시 CSV 자동 대체)
 document.getElementById("exportExcelBtn").onclick = function() {
-    if (!currentViewedSettlement || !currentViewedSettlement.items || currentViewedSettlement.items.length === 0) {
-        showToast("다운로드할 결제 내역이 없습니다.");
+    if (!currentViewedSettlement || ((currentViewedSettlement.items || []).length === 0 && (currentViewedSettlement.payments || []).length === 0)) {
+        showToast("다운로드할 정산 내역이 없습니다.");
         return;
     }
 
@@ -1602,13 +1783,22 @@ document.getElementById("exportExcelBtn").onclick = function() {
 
     var rows = [
         ["다담랩스 탕비실 · 비품 구매 정산서"],
-        ["정산 월", rec.title, "", "", "", "", "", ""],
-        ["총 예산(원)", rec.totalBudget, "총 결제액(원)", rec.spent, "잔액(원)", balance, "결제 건수", rec.items.length + "건"],
+        ["정산 월", rec.title, "", "", "", "", ""],
+        ["총 예산(원)", rec.totalBudget, "총 결제액(원)", rec.spent, "잔액(원)", balance, "주문완료 " + (rec.items || []).length + "건"],
         [],
-        ["No", "날짜", "분류", "품목명", "신청자", "결제금액(원)", "구매링크", "비고(메모)"]
+        ["[결제 총액 내역]"],
+        ["No", "날짜", "결제 / 할인 내용", "금액(원)"]
     ];
 
-    rec.items.forEach(function(it, idx) {
+    (rec.payments || []).forEach(function(p, idx) {
+        rows.push([idx + 1, p.date || "", p.memo || "일괄 결제", Number(p.amount) || 0]);
+    });
+    rows.push(["", "", "총 결제 합계", rec.spent]);
+    rows.push([]);
+    rows.push(["[주문 · 결제완료 품목 목록]"]);
+    rows.push(["No", "날짜", "분류", "품목명", "신청자", "구매링크", "비고(메모)"]);
+
+    (rec.items || []).forEach(function(it, idx) {
         var noteParts = [];
         if (it.reqNote) noteParts.push("신청메모: " + it.reqNote);
         if (it.adminMemo) noteParts.push("담당자: " + it.adminMemo);
@@ -1619,13 +1809,10 @@ document.getElementById("exportExcelBtn").onclick = function() {
             it.category || "",
             it.name || "",
             it.author || "익명",
-            Number(it.price) || 0,
             it.link || "",
             noteParts.join(" / ")
         ]);
     });
-
-    rows.push(["", "", "", "", "총 결제 합계", rec.spent, "", ""]);
 
     try {
         if (typeof XLSX !== "undefined") {
@@ -1635,10 +1822,9 @@ document.getElementById("exportExcelBtn").onclick = function() {
             ws["!cols"] = [
                 { wch: 6 },
                 { wch: 18 },
-                { wch: 15 },
-                { wch: 32 },
+                { wch: 24 },
+                { wch: 30 },
                 { wch: 12 },
-                { wch: 15 },
                 { wch: 42 },
                 { wch: 28 }
             ];
@@ -1671,8 +1857,8 @@ document.getElementById("exportExcelBtn").onclick = function() {
 
 // 정산서 인쇄 / PDF 저장
 document.getElementById("printHistoryBtn").onclick = function() {
-    if (!currentViewedSettlement || !currentViewedSettlement.items || currentViewedSettlement.items.length === 0) {
-        showToast("인쇄할 결제 내역이 없습니다.");
+    if (!currentViewedSettlement || ((currentViewedSettlement.items || []).length === 0 && (currentViewedSettlement.payments || []).length === 0)) {
+        showToast("인쇄할 정산 내역이 없습니다.");
         return;
     }
     window.print();
@@ -1697,32 +1883,237 @@ document.getElementById("deleteArchiveBtn").onclick = function() {
     showToast("🗑️ " + formatYearMonthLabel(targetMonth) + " 정산 기록이 삭제되었습니다.");
 };
 
-// 금액 입력 모달 (담당자 전용 — 금액 > 0 저장 시 주문·결제완료 자동 반영)
-var priceModalEl = document.getElementById("priceModal");
-document.getElementById("closePriceBtn").onclick = function() {
-    priceModalEl.classList.add("hidden");
-};
-priceModalEl.onclick = function(e) {
-    if (e.target === priceModalEl) priceModalEl.classList.add("hidden");
-};
-function savePriceValue() {
-    var target = state.orders.find(function(x) { return x.id === activeOrderId; });
-    if (target) {
-        var amount = Math.max(0, Number(document.getElementById("priceInputModal").value) || 0);
-        target.price = amount;
-        if (amount > 0) {
-            target.ordered = true;
-        }
-        renderAll();
-        saveToCloud();
-        showToast(amount > 0 ? ("💰 " + amount.toLocaleString() + "원 반영 및 결제완료 처리됨!") : "결제 금액이 0원으로 초기화되었습니다.");
+// 담당자 전용: 결제 총액 입력 · 관리 모달 (일괄 결제 / 마이너스 할인·환불 / 직접 덮어쓰기)
+var totalSpentModalEl = document.getElementById("totalSpentModal");
+
+function setTsTab(mode) {
+    var addBtn = document.getElementById("tsTabAddBtn");
+    var directBtn = document.getElementById("tsTabDirectBtn");
+    var addPanel = document.getElementById("tsTabAddPanel");
+    var directPanel = document.getElementById("tsTabDirectPanel");
+
+    if (mode === "direct") {
+        addBtn.className = "py-2 rounded-lg text-xs font-extrabold text-slate-500 hover:text-slate-800 transition cursor-pointer";
+        directBtn.className = "py-2 rounded-lg text-xs font-black bg-white text-slate-900 shadow-2xs transition cursor-pointer";
+        addPanel.classList.add("hidden");
+        directPanel.classList.remove("hidden");
+        document.getElementById("directTotalSpentInput").value = getTotalSpent();
+        document.getElementById("directTotalSpentInput").focus();
+    } else {
+        addBtn.className = "py-2 rounded-lg text-xs font-black bg-white text-slate-900 shadow-2xs transition cursor-pointer";
+        directBtn.className = "py-2 rounded-lg text-xs font-extrabold text-slate-500 hover:text-slate-800 transition cursor-pointer";
+        addPanel.classList.remove("hidden");
+        directPanel.classList.add("hidden");
+        document.getElementById("paymentAmountInput").focus();
     }
-    priceModalEl.classList.add("hidden");
 }
-document.getElementById("savePriceBtn").onclick = savePriceValue;
-document.getElementById("priceInputModal").onkeydown = function(e) {
-    if (e.key === "Enter") savePriceValue();
+
+function setTsSignMode(sign) {
+    tsSignMode = sign;
+    var plusBtn = document.getElementById("tsSignPlusBtn");
+    var minusBtn = document.getElementById("tsSignMinusBtn");
+    var amtInput = document.getElementById("paymentAmountInput");
+    var submitBtn = document.getElementById("addPaymentBtn");
+
+    if (sign === "minus") {
+        plusBtn.className = "flex-1 py-1.5 rounded-xl text-[11px] font-extrabold bg-slate-100 text-slate-600 hover:bg-emerald-50 hover:text-emerald-700 transition cursor-pointer";
+        minusBtn.className = "flex-1 py-1.5 rounded-xl text-[11px] font-extrabold bg-rose-600 text-white transition cursor-pointer";
+        amtInput.placeholder = "차감액 (예: 3000 또는 -3000)";
+        submitBtn.innerText = "- 할인 · 환불 금액 차감하기";
+    } else {
+        plusBtn.className = "flex-1 py-1.5 rounded-xl text-[11px] font-extrabold bg-emerald-600 text-white transition cursor-pointer";
+        minusBtn.className = "flex-1 py-1.5 rounded-xl text-[11px] font-extrabold bg-slate-100 text-slate-600 hover:bg-rose-50 hover:text-rose-700 transition cursor-pointer";
+        amtInput.placeholder = "예: 85000 (마이너스 직접 입력 가능)";
+        submitBtn.innerText = "+ 결제 총액 반영하기";
+    }
+}
+
+function renderTotalSpentModal() {
+    var total = (state.totalBudget !== undefined && state.totalBudget !== null) ? Number(state.totalBudget) : 700000;
+    var spent = getTotalSpent();
+    var balance = total - spent;
+
+    document.getElementById("tsModalBudget").innerText = total.toLocaleString() + "원";
+    document.getElementById("tsModalSpent").innerText = spent.toLocaleString() + "원";
+    document.getElementById("tsModalBalance").innerText = balance.toLocaleString() + "원";
+
+    var listBox = document.getElementById("tsPaymentList");
+    listBox.innerHTML = "";
+
+    var payments = Array.isArray(state.payments) ? state.payments : [];
+    var legacySpent = getLegacyItemSpent();
+    var totalRows = payments.length + (legacySpent !== 0 ? 1 : 0);
+    document.getElementById("tsPaymentCountBadge").innerText = totalRows + "건";
+
+    if (totalRows === 0) {
+        listBox.innerHTML = '<div class="py-6 text-center text-[11px] font-bold text-slate-400">아직 등록된 결제 총액 내역이 없습니다.<br>위에서 일괄 결제 금액이나 할인(-)을 입력해 주세요.</div>';
+        return;
+    }
+
+    // 기존 개별 품목 단가 입력분이 남아있는 경우 안전하게 표시 및 원클릭 정리 지원
+    if (legacySpent !== 0) {
+        var legacyRow = document.createElement("div");
+        legacyRow.className = "bg-amber-50/90 border border-amber-200/80 rounded-xl px-3 py-2 flex items-center justify-between gap-2";
+        legacyRow.innerHTML = '<div class="min-w-0">'
+            + '<div class="text-[11px] font-extrabold text-amber-900">기존 개별 단가 입력분 합계</div>'
+            + '<div class="text-[10px] font-semibold text-amber-700">과거 품목별 금액 합산 (완료 상태 유지)</div>'
+            + '</div>'
+            + '<div class="flex items-center gap-2 shrink-0">'
+            + '<span class="text-xs font-black text-amber-900 tabular-nums">' + legacySpent.toLocaleString() + '원</span>'
+            + '<button type="button" id="clearLegacySpentBtn" class="text-[10px] font-extrabold bg-white hover:bg-rose-50 text-rose-600 border border-amber-200 px-2 py-1 rounded-lg cursor-pointer">초기화</button>'
+            + '</div>';
+        listBox.appendChild(legacyRow);
+
+        var clearLegBtn = legacyRow.querySelector("#clearLegacySpentBtn");
+        if (clearLegBtn) {
+            clearLegBtn.onclick = function() {
+                state.orders.forEach(function(item) {
+                    if (Number(item.price) > 0) {
+                        item.ordered = true;
+                        item.price = 0;
+                    }
+                });
+                renderAll();
+                renderTotalSpentModal();
+                saveToCloud();
+                showToast("기존 개별 입력분을 0원으로 정리했습니다. (주문완료 상태 유지)");
+            };
+        }
+    }
+
+    payments.forEach(function(p) {
+        var amt = Number(p.amount) || 0;
+        var isNeg = amt < 0;
+        var row = document.createElement("div");
+        row.className = "bg-white border border-slate-200/70 rounded-xl px-3 py-2 flex items-center justify-between gap-2";
+
+        var left = document.createElement("div");
+        left.className = "min-w-0";
+        left.innerHTML = '<div class="text-xs font-extrabold text-slate-800 truncate">' + (p.memo || "일괄 결제") + '</div>'
+            + '<div class="text-[10px] font-semibold text-slate-400 tabular-nums">' + (p.date || "-") + '</div>';
+
+        var right = document.createElement("div");
+        right.className = "flex items-center gap-2 shrink-0";
+
+        var amtSpan = document.createElement("span");
+        amtSpan.className = "text-xs font-black tabular-nums " + (isNeg ? "text-rose-600" : "text-emerald-700");
+        amtSpan.innerText = (isNeg ? "" : "+") + amt.toLocaleString() + "원";
+
+        var delPayBtn = document.createElement("button");
+        delPayBtn.type = "button";
+        delPayBtn.className = "text-[10px] font-extrabold text-rose-500 hover:bg-rose-50 px-1.5 py-0.5 rounded-md cursor-pointer";
+        delPayBtn.innerText = "삭제";
+        delPayBtn.onclick = function() {
+            state.payments = state.payments.filter(function(x) { return x.id !== p.id; });
+            renderAll();
+            renderTotalSpentModal();
+            saveToCloud();
+            showToast("결제 내역이 삭제되었습니다.");
+        };
+
+        right.appendChild(amtSpan);
+        right.appendChild(delPayBtn);
+        row.appendChild(left);
+        row.appendChild(right);
+        listBox.appendChild(row);
+    });
+}
+
+function openTotalSpentModal(initialTab) {
+    if (!isAdmin) return;
+    setTsSignMode("plus");
+    document.getElementById("paymentAmountInput").value = "";
+    document.getElementById("paymentMemoInput").value = "";
+    renderTotalSpentModal();
+    totalSpentModalEl.classList.remove("hidden");
+    setTsTab(initialTab || "add");
+}
+
+function submitAddPayment() {
+    var rawStr = String(document.getElementById("paymentAmountInput").value || "").trim();
+    var rawVal = Number(rawStr);
+    if (!rawStr || isNaN(rawVal) || rawVal === 0) {
+        showToast("0원이 아닌 금액을 입력해주세요. (할인은 마이너스 입력 가능)");
+        return;
+    }
+
+    // 할인/환불(-) 탭이 선택된 상태에서 양수로 입력했다면 자동으로 음수 처리
+    var finalAmount = rawVal;
+    if (tsSignMode === "minus" && finalAmount > 0) {
+        finalAmount = -Math.abs(finalAmount);
+    }
+
+    var memoVal = document.getElementById("paymentMemoInput").value.trim();
+    if (!memoVal) {
+        memoVal = finalAmount < 0 ? "카드 할인 · 환불 차감" : "일괄 결제";
+    }
+
+    if (!Array.isArray(state.payments)) state.payments = [];
+    var nowTs = Date.now();
+    state.payments.unshift({
+        id: nowTs,
+        date: formatDateTime(nowTs),
+        memo: memoVal,
+        amount: finalAmount
+    });
+
+    document.getElementById("paymentAmountInput").value = "";
+    document.getElementById("paymentMemoInput").value = "";
+    renderAll();
+    renderTotalSpentModal();
+    saveToCloud();
+    showToast((finalAmount < 0 ? "➖ " : "💳 ") + finalAmount.toLocaleString() + "원 반영 완료!");
+}
+
+function submitDirectTotal() {
+    var rawStr = String(document.getElementById("directTotalSpentInput").value || "").trim();
+    var directVal = Number(rawStr);
+    if (rawStr === "" || isNaN(directVal)) {
+        showToast("이번 달 총 결제액을 숫자로 입력해주세요.");
+        return;
+    }
+
+    // 기존 개별 품목의 주문완료 상태(ordered)는 안전하게 유지하면서 개별 price만 0원으로 정리
+    state.orders.forEach(function(item) {
+        if (Number(item.price) > 0) {
+            item.ordered = true;
+            item.price = 0;
+        }
+    });
+
+    var nowTs = Date.now();
+    if (directVal === 0) {
+        state.payments = [];
+    } else {
+        state.payments = [{
+            id: nowTs,
+            date: formatDateTime(nowTs),
+            memo: formatMonthLabel(state.billingMonth || getCurrentYearMonth()) + " 총 결제액 (직접 입력)",
+            amount: directVal
+        }];
+    }
+
+    renderAll();
+    renderTotalSpentModal();
+    saveToCloud();
+    showToast("✅ 이번 달 총 결제액이 " + directVal.toLocaleString() + "원으로 반영되었습니다!");
+}
+
+document.getElementById("openTotalSpentBtn").onclick = function() { openTotalSpentModal("add"); };
+document.getElementById("closeTotalSpentBtn").onclick = function() { totalSpentModalEl.classList.add("hidden"); };
+document.getElementById("closeTotalSpentXBtn").onclick = function() { totalSpentModalEl.classList.add("hidden"); };
+totalSpentModalEl.onclick = function(e) {
+    if (e.target === totalSpentModalEl) totalSpentModalEl.classList.add("hidden");
 };
+document.getElementById("tsTabAddBtn").onclick = function() { setTsTab("add"); };
+document.getElementById("tsTabDirectBtn").onclick = function() { setTsTab("direct"); };
+document.getElementById("tsSignPlusBtn").onclick = function() { setTsSignMode("plus"); };
+document.getElementById("tsSignMinusBtn").onclick = function() { setTsSignMode("minus"); };
+document.getElementById("addPaymentBtn").onclick = submitAddPayment;
+document.getElementById("paymentAmountInput").onkeydown = function(e) { if (e.key === "Enter") submitAddPayment(); };
+document.getElementById("paymentMemoInput").onkeydown = function(e) { if (e.key === "Enter") submitAddPayment(); };
+document.getElementById("saveDirectTotalBtn").onclick = submitDirectTotal;
+document.getElementById("directTotalSpentInput").onkeydown = function(e) { if (e.key === "Enter") submitDirectTotal(); };
 
 // 담당자 메모 모달
 var memoModalEl = document.getElementById("memoModal");
